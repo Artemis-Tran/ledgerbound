@@ -26,7 +26,7 @@ The app is a second front end on the same files and the same skills. It does not
 ```
 your PC                                         your phone
 ┌───────────────────────────────────────┐      ┌──────────────┐
-│ desktop shell (Tauri or Electron)     │      │ home-screen   │
+│ desktop shell (Tauri)                 │      │ home-screen   │
 │  └─ app server (Node, app/server)     │◄─────┤ app (PWA)     │
 │      ├─ imports src/ (lb functions)   │ Tail-│              │
 │      ├─ Agent SDK: skills and agents  │ scale└──────────────┘
