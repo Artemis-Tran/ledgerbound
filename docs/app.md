@@ -37,7 +37,7 @@ your PC                                         your phone
 
 - **App server** (`app/server`). A small Node server. It imports the `src/` modules directly for every deterministic step (`run`, `status`, `fold`, `who`, `lore`, `changes`, `validate`), so it does not parse CLI output. It runs the skills and agents through the Claude Agent SDK, with this repo loaded as the plugin. It signs in with the author's own `claude login`.
 - **Web UI** (`app/web`). One UI for the desktop and the phone, with a layout for each width.
-- **Desktop shell.** Wraps the UI in its own window, with an icon, and starts the server when it opens. Tauri is the first choice (small); Electron is the fallback.
+- **Desktop shell.** Tauri. It wraps the UI in its own window, with an icon, and starts the server when it opens. The build needs Rust; the app itself stays small and fast.
 - **Phone.** The same UI as a PWA: "Add to Home Screen" gives an icon and a full-screen app with no browser bar. The phone reaches the PC through Tailscale, so nothing is open to the internet. The PC must be on, as with Remote Control now.
 
 ## Sessions: the end of compaction
@@ -93,7 +93,13 @@ Every place where a run stops for the author, in one list:
 
 ## Working with Claude Code at the same time
 
-The app and Claude Code share the files, so two runs on the same novel can collide. The app takes a lock file in the novel repo (`runs/app.lock`) while a run writes, and the skills check it at the start. The app also warns when the repo has uncommitted changes that it did not make.
+The app and Claude Code share the files, so two runs on the same novel can collide. So a run takes a lock file in the novel repo (`runs/app.lock`) while it writes, wherever it runs:
+
+- The app takes the lock for each run that it starts.
+- Each skill that writes starts with a lock step: when the lock is held by another run, it stops and names the run; else it takes the lock, and it frees the lock when it ends or stops.
+- A lock whose run is gone (the process is not alive, or it is older than a set time) is stale, and the next run can take it after it tells the author.
+
+The app also warns when the repo has uncommitted changes that it did not make.
 
 ## First version
 
@@ -105,8 +111,14 @@ In order, each one usable on its own:
 4. **Phone.** The PWA layout and the Tailscale setup notes.
 5. **Desktop shell and edit.** Tauri, and the chapter editor with the quote check.
 
-## Open questions
+## Questions in the middle of a skill
 
-- Tauri or Electron: Tauri needs Rust in the build; Electron is larger but all Node.
-- Which skills need a change to run well without a terminal, for example the ones that ask the author a question in the middle of a step. The SDK can pass such a question to the UI, but each skill should be checked.
-- Whether the lock in `runs/app.lock` should also be taken by the skills when they run in Claude Code.
+Some skills ask the author a question in the middle of a step: `start-project` asks for what is missing, `tic-pass` asks for the strictness, a checkpoint asks for approval. The Agent SDK passes each question to the app, and the app shows it as a card in the chat, or in the Inbox when the author is not in the chat. The answer goes back to the same session.
+
+Part 3 checks each skill for this: every question must reach the app as a question, with its options, and none may depend on a terminal. A skill that fails the check gets a fix in the same part.
+
+## Decisions
+
+- **Desktop shell:** Tauri, not Electron.
+- **Questions in a skill:** through the Agent SDK to a card in the app; each skill is checked in part 3.
+- **Lock:** the skills take and respect `runs/app.lock` too, also in Claude Code.
