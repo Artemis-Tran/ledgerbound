@@ -4,9 +4,9 @@ The author wants an app with a reader, a Codex, an Inbox and a chat, on the PC a
 
 ## The decision
 
-**The app is an npm workspace in `app/` of this repo.** The server imports the `src/` modules directly, and `src/schemas.ts` stays the one source of truth for each file format. A format change and the app change that follows it are one commit, and the app always runs the skills and agents of the same version.
+**The app is its own package in `app/` of this repo, not an npm workspace.** The server imports the `src/` modules directly, and `src/schemas.ts` stays the one source of truth for each file format. A format change and the app change that follows it are one commit, and the app always runs the skills and agents of the same version.
 
-**The CLI and the plugin do not depend on the app.** The app's dependencies (the UI, the desktop shell) install only in the workspace, so a user who wants only `lb` and the plugin installs what they install now.
+**The CLI and the plugin do not depend on the app.** The app's dependencies (the UI, the desktop shell) install only with `npm install` in `app/`, so a user who wants only `lb` and the plugin installs what they install now.
 
 **The app runs on the author's machine, with their own Claude login.** Each person who uses Ledgerbound runs their own copy. The app never offers a Claude login of its own and never routes requests through another person's plan.
 
