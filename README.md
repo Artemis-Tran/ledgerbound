@@ -6,6 +6,7 @@ A Claude Code plugin that plans and writes LitRPG / progression-fantasy novels (
 - Design: [`docs/design.md`](docs/design.md), decisions in [`docs/adr/`](docs/adr/)
 - File formats: [`reference/formats.md`](reference/formats.md), worked examples in [`examples/tiny-standalone/`](examples/tiny-standalone/) and, for a series whose book 1 was written without Ledgerbound, [`examples/tiny-imported/`](examples/tiny-imported/)
 - Writing rules: [`guidelines/writing.md`](guidelines/writing.md) (`lb init` copies it into each novel repo)
+- The app (a reader and a Codex, in a browser or on your phone): [`app/README.md`](app/README.md), plan in [`docs/app.md`](docs/app.md)
 
 ## Install (once)
 
