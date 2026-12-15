@@ -15,6 +15,8 @@ A review from before version 0.29.0 has no `source`: each of its findings is `pr
 
 The `decision` of each finding is the state of this run: `open`, `apply`, `skip`, then `done`, and `runs/change/` holds the progress of a story change. So the skill continues a revision that stopped at the first step that is not done. Keep this session small: give the agents paths, and read their JSON results, never the prose.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by revise-book`.
+
 ## Steps
 
 1. **Book.** When a file in `runs/change/` has `findings`, a deep revision stopped: go to step 3. Else the book is complete (`lb run --book N --json`) and has a review; else run `review-book` first. Run `lb validate`, and fix each error first. Commit any open change in the novel repo.

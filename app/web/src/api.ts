@@ -114,12 +114,14 @@ export type InboxItem =
 export interface LockInfo {
   by: string;
   what: string;
+  run?: string;
   started: string;
 }
 
 export interface Inbox {
   items: InboxItem[];
   lock: LockInfo | null;
+  pending: Pending[];
 }
 
 export interface TicChange {
@@ -155,4 +157,80 @@ export const inboxApi = {
   answer: (slug: string, batch: number, answer: { restore: number[] } | { strictness: string }) =>
     post<{ answer: TicAnswer }>(`/api/tic-pass/${encodeURIComponent(slug)}/batches/${batch}/answer`, answer),
   approve: (checkpoint: string) => post<{ ok: boolean; message: string }>(`/api/checkpoints/${encodeURIComponent(checkpoint)}/approve`),
+};
+
+// ---- chat and runs (app/server/agent.ts)
+
+export interface OnScreen {
+  point?: string;
+  title?: string;
+  codex?: { kind: "character" | "lore" | "thread"; id: string; name?: string; at?: string | null };
+  review?: { slug: string; batch: number };
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "author" | "claude";
+  text: string;
+  at: string;
+  onScreen?: OnScreen;
+  activity?: string[];
+  runId?: string;
+  state?: "streaming" | "done" | "error";
+}
+
+export type RunState = "proposed" | "running" | "waiting" | "done" | "failed" | "stopped" | "declined";
+
+export interface Run {
+  id: string;
+  title: string;
+  skill: string;
+  request: string;
+  state: RunState;
+  created: string;
+  started?: string;
+  ended?: string;
+  sessionId?: string;
+  steps: { at: string; kind: string; text: string }[];
+  text: string;
+  error?: string;
+  cost?: number;
+}
+
+export interface Question {
+  question: string;
+  header: string;
+  multiSelect: boolean;
+  options: { label: string; description: string }[];
+}
+
+export type Pending =
+  | { id: string; kind: "question"; source: { chat: true } | { run: string; title: string }; questions: Question[]; asked: string }
+  | { id: string; kind: "permission"; source: { run: string; title: string }; tool: string; summary: string; detail: string; asked: string };
+
+export type HubEvent =
+  | { type: "message"; message: ChatMessage }
+  | { type: "run"; run: Run }
+  | { type: "pending"; pending: Pending }
+  | { type: "pending-gone"; id: string };
+
+export interface ChatSnapshot {
+  messages: ChatMessage[];
+  runs: Run[];
+  pending: Pending[];
+  chatBusy: boolean;
+  skills: { name: string; description: string }[];
+}
+
+export const chatApi = {
+  snapshot: () => get<ChatSnapshot>("/api/chat"),
+  send: (text: string, onScreen?: OnScreen) => post<{ message: ChatMessage }>("/api/chat", { text, onScreen }),
+  stop: () => post<{ ok: boolean }>("/api/chat/stop", {}),
+  start: (id: string) => post<{ run: Run }>(`/api/runs/${id}/start`, {}),
+  decline: (id: string) => post<{ run: Run }>(`/api/runs/${id}/decline`, {}),
+  stopRun: (id: string) => post<{ run: Run }>(`/api/runs/${id}/stop`, {}),
+  reply: (id: string, text: string) => post<{ run: Run }>(`/api/runs/${id}/reply`, { text }),
+  propose: (skill: string, request: string, title: string) => post<{ run: Run }>("/api/runs", { skill, request, title }),
+  startNow: (skill: string, request: string, title: string) => post<{ run: Run }>("/api/runs", { skill, request, title, start: true }),
+  answer: (id: string, answer: { answers: Record<string, string> } | { allow: boolean }) => post<{ ok: boolean }>(`/api/pending/${id}`, answer),
 };

@@ -7,6 +7,8 @@ description: World planning for a LitRPG story - lore entries for its places, fa
 
 The output is a set of **lore entries**, one per file in `lore/<id>.md`. A chapter's brief gives the writer each entry that its plan lists or names, and the continuity checker gives an error when the prose contradicts one. The bible keeps the decisions; a lore entry keeps the detail that a writer must know. File formats: `${CLAUDE_PLUGIN_ROOT}/reference/formats.md`.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by plan-world`.
+
 ## Steps
 
 1. Run `lb gate bible`. If it is BLOCKED, stop and tell the user why.

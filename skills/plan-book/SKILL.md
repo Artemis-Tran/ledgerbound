@@ -7,6 +7,8 @@ description: Chapter and scene plans for the next LitRPG book to write - each ch
 
 Only the next book to write gets chapter plans: for phase 1 that is book 1, or the first book after an imported book (`lb status` names it). File formats: `${CLAUDE_PLUGIN_ROOT}/reference/formats.md`.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by plan-book`.
+
 ## Steps
 
 1. Run `lb gate character-arcs`. If it is BLOCKED, stop and tell the user why.

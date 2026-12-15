@@ -225,7 +225,12 @@ Use autopilot after the first chapters show that the voice and the plan work. Fo
 | `lb callbacks 1.07` | The later chapters that refer back to chapter 7, and what they refer back to. |
 | `lb census "nose (in\|into) the wind"` | Each place of a phrase in the book, by chapter and line. |
 | `lb dialogue` | The shape of the dialogue of each chapter: the turns, how long they are, quip chains and echo toppers. Give it files (`lb dialogue mybook/*.md`) to measure prose that a person wrote. |
+| `lb lock` | Who holds the lock of the novel repo: a skill in Claude Code, or a run of the app. The skills take it with `lb lock take` and free it with `lb lock free`. |
 | `lb discard 1.09` | Deletes the prose of a draft chapter and the files made from it, so that it is written again from its plan. |
+
+### A novel repo made before version 0.41.0
+
+Each skill that writes now holds a lock, `runs/app.lock`, from its first write to its end, so a skill in Claude Code and a run in the app never write at the same time. Nothing in the novel repo changes; git ignores the lock. When a skill stops and says that another run holds the lock, `lb lock` shows which; a lock whose run is gone goes stale after 2 hours, or at once when its app process has ended.
 
 ### A novel repo made before version 0.40.0
 

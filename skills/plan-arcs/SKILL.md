@@ -7,6 +7,8 @@ description: Character arcs, voice cards and relationships for a planned LitRPG 
 
 One file per character in `characters/<id>.md`, where `<id>` is the entity ID in `schema.yaml`, and one file per relationship in `relationships/<id>.md`. File formats: `${CLAUDE_PLUGIN_ROOT}/reference/formats.md`.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by plan-arcs`.
+
 ## Steps
 
 1. Run `lb gate book-plan`. If it is BLOCKED, stop and tell the user why.

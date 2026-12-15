@@ -13,6 +13,7 @@ import { Claims, compareClaims, unplaced } from "./claims.ts";
 import { buildEpub } from "./export/epub.ts";
 import { importBook } from "./import.ts";
 import { initProject } from "./init.ts";
+import { currentLock, describeLock, freeLock, takeLock } from "./lock.ts";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { formatIssues, hasErrors, type Issue } from "./issues.ts";
 import { findProjectRoot, lintFile } from "./lint/index.ts";
@@ -50,6 +51,10 @@ const HELP = `lb: the Ledgerbound CLI. Run it inside a novel repo (or pass --dir
   lb phrases <file|point> [--json]      the phrase log of the book before a chapter: the similes, images,
                                          gestures, deadpan lines and ending types that the chapter must not use again
   lb where                               the ledgerbound folder (reference/, examples/)
+  lb lock [--json]                       who holds the lock of the novel repo (runs/app.lock), if anyone
+  lb lock take <what> --by <skill>       take the lock before a skill writes (exit 1 when another run holds it);
+                                         take it again to say the skill is still at work
+  lb lock free --by <skill>              free the lock when the skill ends or stops
   lb import <manuscript> [--book N] [--heading REGEX] [--dry-run] [--json]
                                          split the Markdown or plain-text manuscript of a book written
                                          without Ledgerbound into books/NN/chapters/ (default book 1)
@@ -134,6 +139,7 @@ const { values, positionals } = parseArgs({
     shelve: { type: "boolean", default: false },
     apply: { type: "boolean", default: false },
     restore: { type: "string" },
+    by: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -372,6 +378,42 @@ switch (command) {
 
   case "rules": {
     out(RULES.map((r) => `${r.id.padEnd(28)} §${r.section.padEnd(5)} ${r.check.join("+").padEnd(11)} ${(r.max ?? "").padEnd(5)} ${r.summary}`).join("\n"), RULES);
+    break;
+  }
+
+  case "lock": {
+    // Before `lb init` there is no project.yaml yet: then the lock is in this folder, where the novel repo will be.
+    const root = values.dir ? resolve(values.dir) : (findProjectRoot(process.cwd()) ?? process.cwd());
+    // A skill that the app started has the app's run in LEDGERBOUND_RUN, so it goes on under the run's lock.
+    const run = process.env.LEDGERBOUND_RUN || undefined;
+    const sub = args[0];
+    if (!sub) {
+      const lock = currentLock(root);
+      out(lock ? `Held: ${describeLock(lock)}.` : "Free: no run holds the lock.", { held: Boolean(lock), lock: lock ?? null });
+      break;
+    }
+    if (sub !== "take" && sub !== "free") fail("use lb lock, lb lock take <what> --by <skill>, or lb lock free --by <skill>");
+    if (!values.by) fail("give the skill with --by, for example --by tic-pass");
+    const held = (holder: Parameters<typeof describeLock>[0]) =>
+      `HELD by another run: ${describeLock(holder)}. Stop, and tell the user which run holds it; when that run is gone, the lock goes stale and the next take gets it.`;
+    if (sub === "take") {
+      const what = args.slice(1).join(" ") || values.by;
+      const r = takeLock(root, { by: values.by, what, run });
+      if (!r.ok) {
+        out(held(r.holder), r);
+        process.exit(1);
+      }
+      const stale = r.stale ? ` It took over a stale lock (${describeLock(r.stale)}): tell the user.` : "";
+      const human = r.state === "under-run" ? `Taken: the app's run ${r.lock.run} holds the lock, and this skill goes on under it.` : `Taken: ${what}.${stale}`;
+      out(human, r);
+      break;
+    }
+    const r = freeLock(root, { by: values.by, run });
+    if (!r.ok) {
+      out(held(r.holder), r);
+      process.exit(1);
+    }
+    out(r.freed ? "Freed." : "Nothing to free.", r);
     break;
   }
 

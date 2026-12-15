@@ -1,10 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type ChapterRef, type ChapterView, type Codex, type Overview } from "./api.ts";
-import { CodexPane } from "./Codex.tsx";
+import { api, type ChapterRef, type ChapterView, type Codex, type OnScreen, type Overview } from "./api.ts";
+import { ChatPane, useChat } from "./Chat.tsx";
+import { CodexPane, type CodexFocus } from "./Codex.tsx";
 import { InboxList, TicReview, useInbox, type TicRef } from "./Inbox.tsx";
 import { toHtml } from "./markdown.ts";
 
-type Pane = "chapters" | "read" | "codex" | "inbox";
+type Pane = "chapters" | "read" | "codex" | "inbox" | "chat";
+
+const PANE_LABEL: Record<Pane, string> = { chapters: "Chapters", read: "Read", codex: "Codex", inbox: "Inbox", chat: "Chat" };
+
+/** True on a phone-sized screen, where the panes are tabs. */
+function useNarrow() {
+  const query = "(max-width: 900px)";
+  const [narrow, setNarrow] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const m = matchMedia(query);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
 
 const STAGE_LABEL: Record<string, string> = {
   planned: "Planned",
@@ -26,7 +42,20 @@ export function App() {
   const [side, setSide] = useState<"chapters" | "inbox">("chapters");
   const [tic, setTic] = useState<TicRef>();
   const box = useInbox();
-  const waiting = box.inbox?.items.filter((i) => !(i.kind === "tic-pass" && i.answer)).length ?? 0;
+  const chat = useChat();
+  const narrow = useNarrow();
+  const [focus, setFocus] = useState<CodexFocus>(null);
+  const [dock, setDock] = useState(() => localStorage.getItem("chat-dock") !== "closed");
+  useEffect(() => localStorage.setItem("chat-dock", dock ? "open" : "closed"), [dock]);
+  const waiting = (box.inbox?.items.filter((i) => !(i.kind === "tic-pass" && i.answer)).length ?? 0) + chat.pending.length;
+  // A run's end can change what waits in the Inbox, and the stages of the chapters.
+  const runsEnded = [...chat.runs.values()].filter((r) => r.ended).length;
+  useEffect(() => {
+    if (!runsEnded) return;
+    box.refresh();
+    api.overview().then(setOverview, () => undefined);
+  }, [runsEnded]);
+  useEffect(() => void box.refresh(), [chat.pending.length]);
 
   useEffect(() => {
     api
@@ -45,6 +74,7 @@ export function App() {
   }, [point]);
 
   const chapters = useMemo(() => overview?.books.flatMap((b) => b.chapters) ?? [], [overview]);
+  const points = useMemo(() => new Set(chapters.map((c) => c.point)), [chapters]);
 
   if (error) return <div className="empty">Couldn't load the novel. {error}</div>;
   if (!overview) return <div className="empty">Loading…</div>;
@@ -58,9 +88,36 @@ export function App() {
     setTic(t);
     setPane("read");
   };
+  const toChat = () => (narrow ? setPane("chat") : setDock(true));
+  /** A run that the author asked for with a button: it shows in the chat. */
+  const runFromButton = async (make: () => Promise<unknown>) => {
+    await make();
+    toChat();
+  };
+  const onScreen: OnScreen = {
+    ...(tic ? { review: tic } : point ? { point, title: chapters.find((c) => c.point === point)?.title ?? undefined } : {}),
+    ...(focus ? { codex: focus } : {}),
+  };
   const inboxList = (
-    <InboxList inbox={box.inbox} error={box.error} openTic={tic} onOpenTic={openTic} onOpenChapter={open} onChanged={box.refresh} />
+    <InboxList
+      inbox={box.inbox}
+      error={box.error}
+      openTic={tic}
+      onOpenTic={openTic}
+      onOpenChapter={open}
+      onChanged={box.refresh}
+      onRun={runFromButton}
+    />
   );
+  const chatPane = <ChatPane chat={chat} onScreen={onScreen} onOpenChapter={open} points={points} />;
+  const lastClaude = [...chat.messages].reverse().find((m) => m.role === "claude" && m.text);
+  const dockLine = chat.pending.length
+    ? `${chat.pending.length} waiting for your answer`
+    : chat.active.length
+      ? `Running: ${chat.active[0].title}`
+      : chat.busy
+        ? "Answering…"
+        : (lastClaude?.text.replace(/\s+/g, " ").slice(0, 120) ?? "Ask about your story, or start a run");
 
   return (
     <div className="shell" data-pane={pane}>
@@ -79,26 +136,46 @@ export function App() {
         </div>
         {side === "chapters" ? <ChapterList overview={overview} current={tic ? undefined : point} onOpen={open} /> : inboxList}
       </nav>
-      <main className="pane read-pane">
-        {tic ? (
-          <TicReview tic={tic} onSaved={box.refresh} onClose={() => setTic(undefined)} />
-        ) : point ? (
-          <Reader point={point} chapters={chapters} onOpen={open} />
-        ) : (
-          <div className="empty">No chapters yet.</div>
+      <div className={`read-col${dock && !narrow ? " docked" : ""}`}>
+        <main className="pane read-pane">
+          {tic ? (
+            <TicReview tic={tic} onSaved={box.refresh} onClose={() => setTic(undefined)} onRun={runFromButton} />
+          ) : point ? (
+            <Reader point={point} chapters={chapters} onOpen={open} />
+          ) : (
+            <div className="empty">No chapters yet.</div>
+          )}
+        </main>
+        {!narrow && (
+          <section className="chat-dock" aria-label="Chat">
+            <button className="dock-bar" onClick={() => setDock(!dock)} aria-expanded={dock}>
+              <span className="dock-title">Chat</span>
+              {(chat.active.length > 0 || chat.busy) && <span className="spinner" aria-hidden="true" />}
+              {chat.pending.length > 0 && <span className="badge">{chat.pending.length}</span>}
+              <span className="dock-line">{dock ? "" : dockLine}</span>
+              <span className="dock-toggle">{dock ? "Hide ▾" : "Show ▴"}</span>
+            </button>
+            {dock && chatPane}
+          </section>
         )}
-      </main>
+      </div>
       <section className="pane inbox-pane" aria-label="Inbox">
         {inboxList}
       </section>
       <aside className="pane codex-pane" aria-label="Codex">
-        <CodexPane chapters={chapters} current={point} onOpen={open} />
+        <CodexPane chapters={chapters} current={point} onOpen={open} onFocus={setFocus} />
       </aside>
+      {narrow && (
+        <section className="pane chat-pane" aria-label="Chat">
+          {chatPane}
+        </section>
+      )}
       <nav className="tabs" aria-label="Views">
-        {(["chapters", "read", "codex", "inbox"] as Pane[]).map((p) => (
+        {(["chapters", "read", "codex", "chat", "inbox"] as Pane[]).map((p) => (
           <button key={p} className={pane === p ? "on" : ""} onClick={() => (setPane(p), p === "chapters" && setSide("chapters"))}>
-            {p === "chapters" ? "Chapters" : p === "read" ? "Read" : p === "codex" ? "Codex" : "Inbox"}
+            {PANE_LABEL[p]}
             {p === "inbox" && waiting ? <span className="badge">{waiting}</span> : null}
+            {p === "chat" && (chat.active.length > 0 || chat.busy) ? <span className="spinner" aria-hidden="true" /> : null}
           </button>
         ))}
       </nav>

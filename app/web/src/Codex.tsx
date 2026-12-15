@@ -14,7 +14,10 @@ const SECTIONS: [Section, string][] = [
 
 const THREAD_STATE = { "not-yet": "Not planted yet", open: "Open", "paid-off": "Paid off" } as const;
 
-export function CodexPane({ chapters: all, current, onOpen }: { chapters: ChapterRef[]; current?: string; onOpen: (p: string) => void }) {
+/** The open Codex entry, for the chat: what the author looks at. */
+export type CodexFocus = { kind: "character" | "lore"; id: string; name: string; at: string | null } | null;
+
+export function CodexPane({ chapters: all, current, onOpen, onFocus }: { chapters: ChapterRef[]; current?: string; onOpen: (p: string) => void; onFocus?: (f: CodexFocus) => void }) {
   // The slider: the start of each chapter up to the last one written, then "the story so far" at the end.
   const lastWritten = all.map((c) => c.written).lastIndexOf(true);
   const chapters = useMemo(() => all.slice(0, lastWritten + 1), [all, lastWritten]);
@@ -31,6 +34,12 @@ export function CodexPane({ chapters: all, current, onOpen }: { chapters: Chapte
   useEffect(() => {
     api.codex(point).then((c) => (setCodex(c), setError(undefined)), (e) => setError(String(e.message ?? e)));
   }, [point]);
+
+  useEffect(() => {
+    if (!onFocus) return;
+    const name = open?.kind === "character" ? codex?.characters.find((c) => c.id === open.id)?.name : open ? codex?.lore.find((l) => l.id === open.id)?.title : undefined;
+    onFocus(open ? { kind: open.kind, id: open.id, name: name ?? open.id, at: point } : null);
+  }, [open, point, codex]);
 
   const q = query.trim().toLowerCase();
   const match = (...texts: (string | null | undefined)[]) => !q || texts.some((t) => t?.toLowerCase().includes(q));

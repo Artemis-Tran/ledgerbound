@@ -7,6 +7,8 @@ description: Grow a one- or two-sentence LitRPG / progression-fantasy idea into 
 
 The user's short idea is the **seed**. You offer three **premises**, each a complete story in one piece. The user picks or mixes. When no premise fits, you **align** with the user on what the story must have and must not have, and offer three new premises. You develop the result into the **pitch**: `pitch.md`, which `start-project` reads as the user's material.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by develop-idea`.
+
 ## Steps
 
 1. **Seed.** Copy the user's idea word for word. List what it fixes (for example: "debt collector", "dungeon city", "the System takes a cut"). Also list the draws that it names, `gives` or `excludes` (for example "time loop", "zero romance"). Every premise keeps all of these.

@@ -7,6 +7,8 @@ description: Check one chapter of a Ledgerbound novel with the prose-checker and
 
 Two checkers that did not write the chapter find the problems, and a reviser fixes only the flagged spans. Each round is recorded in `runs/verify/NN-MM.json`, so a stopped check continues at the right round. NN is the book and MM the chapter, two digits each.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by verify-chapter`.
+
 ## Steps
 
 1. **Round.** When `runs/verify/NN-MM.json` exists, this round is its `round` + 1; else it is round 1. When `runs/briefs/NN-MM.md` is missing, run `lb brief <point>`.

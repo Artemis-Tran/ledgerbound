@@ -7,6 +7,8 @@ description: Intake for a new LitRPG / progression-fantasy novel or series. Turn
 
 The output is a **story bible**: the draws and every story decision, each marked `locked` (the user chose it) or `open` (you chose it and can change it later), plus the `schema.yaml` and `facts.yaml` that the record uses. File formats: `${CLAUDE_PLUGIN_ROOT}/reference/formats.md`.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by start-project`.
+
 ## Steps
 
 1. **Repo.** When the user already wrote book 1 of the series without Ledgerbound, start the `import-book` skill and stop here: it makes the bible from that book. If there is no `project.yaml`, run `lb init . --title "<title>" --format series` (use `--format standalone` only when the user says standalone; with a `pitch.md`, take the title and format from its frontmatter). If `lb` is not found, tell the user to run `npm link` once in the Ledgerbound repo.

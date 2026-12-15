@@ -58,6 +58,8 @@ For "how bad is this tic across the book?". Ask for the strictness, and write th
 Show the count for each chapter, the total and the worst examples, and offer a pass over the chapters with places.
 Done when the user has the counts. This branch changes no prose and makes no commit.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by tic-pass`.
+
 ## Steps
 
 1. **Start.** Inputs: the tic in the user's words, the range, any "keep" examples, and the strictness; ask for it when the user did not give it. Choose the slug. `lb run --book N` shows each chapter of the range as `done`, and the book is not an imported book. Commit any open change in the novel repo; when the folder is not a git repo, tell the user once and continue. Run `lb validate`, and note each `ledger-quote-*` issue that exists now. Write the calibration file, and show the user the `Strictness` and `Line` sections.

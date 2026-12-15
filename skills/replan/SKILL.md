@@ -23,6 +23,8 @@ The written chapters are the story now. A replan moves the plan to meet them, an
 
 The approved chapters and `ledger.jsonl` stay as they are. When the committed record is wrong about an approved chapter, the correction goes first in the next chapter's staged delta, with a `cause` that starts with `Correction:` (see formats.md, "Delta entries").
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by replan`.
+
 ## Steps
 
 1. **Cause.** Write down in one or two sentences why the plan must change: the `REPLAN NEEDED` lines of `lb commit`, the open errors in `runs/verify/NN-MM.json`, or the story change from `change-story` with its level.

@@ -7,6 +7,8 @@ description: Make a complete Ledgerbound book ready to publish - the publish fil
 
 The **publish file** `books/NN/publish.yaml` holds the metadata of one book and the order of its **front pages** and **back pages**. `title-page` and `contents` are built in; every other page is a file `books/NN/pages/<id>.md`. `lb export` turns the book into an EPUB. The formats are in `${CLAUDE_PLUGIN_ROOT}/reference/formats.md`. What goes on each page, the blurb and keyword rules and the store notes are in `${CLAUDE_PLUGIN_ROOT}/reference/publishing.md`: read it before step 3.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by publish-book`.
+
 ## Steps
 
 1. **Book.** Run `lb run --book N --json`, where N is the book the user names, else the current book.
