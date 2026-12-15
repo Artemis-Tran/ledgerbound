@@ -103,7 +103,8 @@ function gitCommitted(root: string): ((book: number, chapter: number) => boolean
   };
 }
 
-export function runReport(project: Project, book: number): RunReport {
+/** With `write: false` (the app), the report leaves `runs/book-NN.json` as it is. */
+export function runReport(project: Project, book: number, opts: { write?: boolean } = {}): RunReport {
   const root = project.root;
   const has = (p: string) => existsSync(join(root, p));
   const warnings: RunReport["warnings"] = [];
@@ -157,7 +158,9 @@ export function runReport(project: Project, book: number): RunReport {
   const next = first ? { chapter: first.chapter, step: steps[first.stage] } : { step: `Book ${book} is complete.` };
 
   const report: RunReport = { book, chapters, next, warnings, accepted };
-  mkdirSync(join(root, "runs"), { recursive: true });
-  writeFileSync(join(root, `runs/book-${pad2(book)}.json`), `${JSON.stringify({ book, chapters }, null, 2)}\n`);
+  if (opts.write !== false) {
+    mkdirSync(join(root, "runs"), { recursive: true });
+    writeFileSync(join(root, `runs/book-${pad2(book)}.json`), `${JSON.stringify({ book, chapters }, null, 2)}\n`);
+  }
   return report;
 }

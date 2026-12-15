@@ -1,0 +1,29 @@
+{
+  "name": "ledgerbound-app",
+  "version": "0.1.0",
+  "description": "The Ledgerbound app: a reader and a Codex over a novel repo (docs/app.md).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/main.ts",
+    "dev": "vite --config web/vite.config.ts",
+    "build": "vite build --config web/vite.config.ts",
+    "typecheck": "tsc --noEmit -p web"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2"
+  }
+}
