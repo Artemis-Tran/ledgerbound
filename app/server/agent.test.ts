@@ -107,6 +107,27 @@ describe("chat", () => {
     expect(p).toMatch(/<message>\nnext\n<\/message>$/);
   });
 
+  it("starts a new topic: the next message gets none of the turns before it", async () => {
+    const dir = novel();
+    const { hub: h, calls } = hub(dir, [
+      async function* () {
+        yield result("Ivo is a rope-runner.");
+      },
+      async function* () {
+        yield result("The bell rings once.");
+      },
+    ]);
+    expect(h.newTopic()).toBeUndefined();
+    await h.send("Who is Ivo?");
+    await until(() => h.snapshot().messages.at(-1)?.state === "done");
+    expect(h.newTopic()).toMatchObject({ topic: true });
+    expect(h.newTopic()).toBeUndefined();
+    await h.send("What does the tithe bell do?");
+    await until(() => h.snapshot().messages.at(-1)?.state === "done" && h.snapshot().messages.length === 5);
+    expect(calls[1].prompt).not.toContain("Who is Ivo?");
+    expect(calls[1].prompt).not.toContain("<recent_turns>");
+  });
+
   it("refuses a tool that writes, and proposes a run instead", async () => {
     const dir = novel();
     let denied: unknown;

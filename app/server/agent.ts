@@ -44,6 +44,8 @@ export interface ChatMessage {
   /** A run card in the conversation. */
   runId?: string;
   state?: "streaming" | "done" | "error";
+  /** A new topic: the messages after it get none of the turns before it. */
+  topic?: true;
 }
 
 export type RunState = "proposed" | "running" | "waiting" | "done" | "failed" | "stopped" | "declined";
@@ -259,7 +261,9 @@ export function describeLookup(name: string, input: Record<string, unknown>): st
 
 /** The text that a chat message sends: the recent turns, what is on screen, and the message. */
 export function chatPrompt(history: ChatMessage[], runs: Map<string, Run>, text: string, onScreen?: OnScreen): string {
+  const start = history.findLastIndex((m) => m.topic) + 1;
   const turns = history
+    .slice(start)
     .filter((m) => m.text || m.runId)
     .slice(-RECENT_TURNS)
     .map((m) => {
@@ -517,6 +521,16 @@ export class Hub {
     } finally {
       this.aborts.delete(reply.id);
     }
+  }
+
+  /** Starts a new topic: the next message gets none of the turns before it. A second one in a row does nothing. */
+  newTopic(): ChatMessage | undefined {
+    if (this.chatBusy) throw new Error("the chat is still answering the last message");
+    const last = this.messages.at(-1);
+    if (!last || last.topic) return undefined;
+    const m: ChatMessage = { id: randomUUID(), role: "claude", text: "", at: now(), topic: true, state: "done" };
+    this.putMessage(m);
+    return m;
   }
 
   /** Stops the answer that streams now. */

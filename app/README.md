@@ -43,7 +43,7 @@ On the phone, open `http://<the computer's Tailscale name>:4317`. Only your own 
   - A tic-pass batch: each change before and after, with **Keep** and **Restore**, or another strictness. **Save my answer** puts your answer in the pass's state file; then **Continue the pass** applies it in a run (or say "continue the tic pass <name>" in Claude Code).
 
 - **Chat**: under the reading pane on a computer (**Show** and **Hide**), and its own tab on a phone. Ask about the story ("what does Sabine know by 1.07?"), or ask for work ("write the next chapter", "tic-pass 1.03-1.08, medium, long similes").
-  - Claude sees the last few turns and what you have open: the chapter, and the Codex entry with its slider point. It looks the rest up in your files, so the chat never needs compacting, and you can scroll back through all of it.
+  - Claude sees the last few turns and what you have open: the chapter, and the Codex entry with its slider point. It looks the rest up in your files, so the chat never needs compacting, and you can scroll back through all of it. To change the subject, press **New topic** (or type `/clear`): the next message starts with none of the turns before it.
   - Work that writes is a **run**: Claude puts a run card in the chat, and nothing changes until you press **Start**. The card shows the steps as they happen. **Stop the run** ends it, and a reply continues it in the same session.
   - When a run asks you something, the question shows on its card and in the Inbox, with its options. A run works in auto mode, as Claude Code does: only a step that auto mode's safety check can't judge asks you **Allow** or **Don't allow**, the same way.
   - The conversation and the runs are kept in `runs/app/` in the novel repo (git ignores it).
