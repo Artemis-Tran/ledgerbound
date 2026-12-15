@@ -35,10 +35,10 @@ The files of a pass, where `<slug>` is a short name for the tic:
   - 1.01: 17 of 26. <the 3 examples: before -> after>
   ```
 
-- `runs/tic-pass/<slug>.json`, the state: `{ "tic": "<the user's words>", "range": "1.01-1.24", "chapters": [{ "point": "1.01", "state": "revising | waiting | done", "round": 3, "batch": 0 }] }`. `batch` is the number of the before-and-after file, and the pilot is batch 0.
+- `runs/tic-pass/<slug>.json`, the state: `{ "tic": "<the user's words>", "range": "1.01-1.24", "chapters": [{ "point": "1.01", "state": "revising | waiting | done", "round": 3, "batch": 0 }] }`. `batch` is the number of the before-and-after file, and the pilot is batch 0. The app adds `"answers": { "<batch>": { "restore": [2, 9], "saved": "<time>" } }` when the author answers in it; `"restore": []` is "all good", and `{ "strictness": "light", ... }` asks for another strictness.
 - `runs/tic-pass/<slug>/NN-MM.find.json`, from the checker. `runs/tic-pass/<slug>/batch-K.md`, the before-and-after file.
 
-**Continue a pass that stopped.** When the state file of the tic exists, read it. For a chapter in state `revising`, copy its round copy back to `books/NN/chapters/MM.md`, delete `runs/verify/NN-MM.proposed.md` when it exists, and run the chapter again from **Find**. For a batch in state `waiting`, go to **Show**: `lb changes` gives the same list again. Then go on at the first chapter with no state.
+**Continue a pass that stopped.** When the state file of the tic exists, read it. For a chapter in state `revising`, copy its round copy back to `books/NN/chapters/MM.md`, delete `runs/verify/NN-MM.proposed.md` when it exists, and run the chapter again from **Find**. For a batch in state `waiting`, go to **Show**: `lb changes` gives the same list again, and an answer from the app answers it. Then go on at the first chapter with no state.
 
 ## Strictness
 
@@ -74,6 +74,7 @@ Done when the user has the counts. This branch changes no prose and makes no com
    Done when the shelve exits 0.
 
 5. **Show.** Run `lb changes <each waiting point of the batch> --out runs/tic-pass/<slug>/batch-K.md --json`, with the points in the same order every time: the numbers run across the batch, and they stay the same until the apply. Send the file to the user with SendUserFile (when the session has no such tool, give its path). Also give them the 3 `examples` from the JSON, the notable keeps from the checkers, and the count of changes and keeps at this strictness. Ask which numbers to restore, or "all good", or if they want another strictness. To leave a chapter out for now, they restore all its numbers.
+   When the state file has an answer for the batch under `answers`, the author gave it in the app, from this same list: tell the user so in one line, and use it as their answer; skip the file and the question. Delete the answer from the state file when you act on it.
    When they want another strictness, write it in the calibration file, delete `runs/verify/NN-MM.proposed.md` of each chapter of the batch, and go back to step 3 for the batch. The chapters are still as committed.
    Done when the user has given numbers or "all good" for the whole batch.
 

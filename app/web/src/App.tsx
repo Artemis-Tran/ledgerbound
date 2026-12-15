@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type ChapterRef, type ChapterView, type Codex, type Overview } from "./api.ts";
 import { CodexPane } from "./Codex.tsx";
+import { InboxList, TicReview, useInbox, type TicRef } from "./Inbox.tsx";
 import { toHtml } from "./markdown.ts";
 
-type Pane = "chapters" | "read" | "codex";
+type Pane = "chapters" | "read" | "codex" | "inbox";
 
 const STAGE_LABEL: Record<string, string> = {
   planned: "Planned",
@@ -22,6 +23,10 @@ export function App() {
   const [error, setError] = useState<string>();
   const [point, setPoint] = useState<string>();
   const [pane, setPane] = useState<Pane>("read");
+  const [side, setSide] = useState<"chapters" | "inbox">("chapters");
+  const [tic, setTic] = useState<TicRef>();
+  const box = useInbox();
+  const waiting = box.inbox?.items.filter((i) => !(i.kind === "tic-pass" && i.answer)).length ?? 0;
 
   useEffect(() => {
     api
@@ -46,8 +51,16 @@ export function App() {
 
   const open = (p: string) => {
     setPoint(p);
+    setTic(undefined);
     setPane("read");
   };
+  const openTic = (t: TicRef) => {
+    setTic(t);
+    setPane("read");
+  };
+  const inboxList = (
+    <InboxList inbox={box.inbox} error={box.error} openTic={tic} onOpenTic={openTic} onOpenChapter={open} onChanged={box.refresh} />
+  );
 
   return (
     <div className="shell" data-pane={pane}>
@@ -55,17 +68,37 @@ export function App() {
         <span className="mark" aria-hidden="true">◆</span>
         <span className="novel">{overview.title ?? "Untitled"}</span>
       </header>
-      <nav className="pane chapters-pane" aria-label="Chapters">
-        <ChapterList overview={overview} current={point} onOpen={open} />
+      <nav className="pane chapters-pane" aria-label="Chapters and inbox">
+        <div className="side-switch segments" role="tablist">
+          <button role="tab" aria-selected={side === "chapters"} className={side === "chapters" ? "on" : ""} onClick={() => setSide("chapters")}>
+            Chapters
+          </button>
+          <button role="tab" aria-selected={side === "inbox"} className={side === "inbox" ? "on" : ""} onClick={() => setSide("inbox")}>
+            Inbox{waiting ? <span className="badge">{waiting}</span> : null}
+          </button>
+        </div>
+        {side === "chapters" ? <ChapterList overview={overview} current={tic ? undefined : point} onOpen={open} /> : inboxList}
       </nav>
-      <main className="pane read-pane">{point ? <Reader point={point} chapters={chapters} onOpen={open} /> : <div className="empty">No chapters yet.</div>}</main>
+      <main className="pane read-pane">
+        {tic ? (
+          <TicReview tic={tic} onSaved={box.refresh} onClose={() => setTic(undefined)} />
+        ) : point ? (
+          <Reader point={point} chapters={chapters} onOpen={open} />
+        ) : (
+          <div className="empty">No chapters yet.</div>
+        )}
+      </main>
+      <section className="pane inbox-pane" aria-label="Inbox">
+        {inboxList}
+      </section>
       <aside className="pane codex-pane" aria-label="Codex">
         <CodexPane chapters={chapters} current={point} onOpen={open} />
       </aside>
       <nav className="tabs" aria-label="Views">
-        {(["chapters", "read", "codex"] as Pane[]).map((p) => (
-          <button key={p} className={pane === p ? "on" : ""} onClick={() => setPane(p)}>
-            {p === "chapters" ? "Chapters" : p === "read" ? "Read" : "Codex"}
+        {(["chapters", "read", "codex", "inbox"] as Pane[]).map((p) => (
+          <button key={p} className={pane === p ? "on" : ""} onClick={() => (setPane(p), p === "chapters" && setSide("chapters"))}>
+            {p === "chapters" ? "Chapters" : p === "read" ? "Read" : p === "codex" ? "Codex" : "Inbox"}
+            {p === "inbox" && waiting ? <span className="badge">{waiting}</span> : null}
           </button>
         ))}
       </nav>

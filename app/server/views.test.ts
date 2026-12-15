@@ -50,7 +50,7 @@ describe("app views", () => {
 });
 
 describe("app server", () => {
-  it("serves the API and refuses writes", async () => {
+  it("serves the API", async () => {
     const server = makeServer({ novel: EXAMPLE }).listen(0);
     await new Promise((r) => server.once("listening", r));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -60,7 +60,8 @@ describe("app server", () => {
       expect((await fetch(`${base}/api/chapters/1.01`)).status).toBe(200);
       expect((await fetch(`${base}/api/chapters/1.99`)).status).toBe(404);
       expect((await fetch(`${base}/api/codex?at=1.02`)).status).toBe(200);
-      expect((await fetch(`${base}/api/overview`, { method: "POST" })).status).toBe(405);
+      expect((await fetch(`${base}/api/overview`, { method: "POST" })).status).toBe(404);
+      expect((await fetch(`${base}/api/overview`, { method: "DELETE" })).status).toBe(405);
     } finally {
       server.close();
     }
