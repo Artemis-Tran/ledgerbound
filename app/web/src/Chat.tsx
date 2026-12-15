@@ -77,12 +77,23 @@ export function ChatPane({ chat, onScreen, onOpenChapter, points }: { chat: Chat
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [chat.messages.length, last?.text, last?.state, chat.pending.length, chat.runs]);
 
+  const newTopic = async () => {
+    setSendError(undefined);
+    stick.current = true;
+    try {
+      await chatApi.newTopic();
+    } catch (e) {
+      setSendError((e as Error).message);
+    }
+  };
   const send = async () => {
     const text = draft.trim();
     if (!text || chat.busy) return;
     setSendError(undefined);
     setDraft("");
     stick.current = true;
+    // As in Claude Code: /clear (or /new) starts a new topic instead of going to Claude.
+    if (/^\/(clear|new)$/i.test(text)) return void newTopic();
     try {
       await chatApi.send(text, onScreen);
     } catch (e) {
@@ -118,7 +129,11 @@ export function ChatPane({ chat, onScreen, onOpenChapter, points }: { chat: Chat
           </div>
         )}
         {chat.messages.map((m) =>
-          m.runId ? (
+          m.topic ? (
+            <div key={m.id} className="topic-break" role="separator">
+              <span>New topic · Claude doesn't see the messages above</span>
+            </div>
+          ) : m.runId ? (
             chat.runs.get(m.runId) && <RunCard key={m.id} run={chat.runs.get(m.runId)!} pending={chat.pending.filter((p) => "run" in p.source && p.source.run === m.runId)} points={points} />
           ) : (
             <Message key={m.id} m={m} points={points} />
@@ -142,6 +157,11 @@ export function ChatPane({ chat, onScreen, onOpenChapter, points }: { chat: Chat
           <span className="sees" title="Claude sees what you have open">
             {sees ? `Sees ${sees}` : ""}
           </span>
+          {chat.messages.length > 0 && !chat.messages.at(-1)?.topic && !chat.busy && (
+            <button className="link" onClick={() => void newTopic()} title="Claude won't see the messages before this (or type /clear)">
+              New topic
+            </button>
+          )}
           {chat.busy ? (
             <button onClick={() => void chatApi.stop()}>Stop</button>
           ) : (

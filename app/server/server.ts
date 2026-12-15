@@ -79,6 +79,7 @@ async function chat(hub: Hub, url: URL, req: IncomingMessage, res: ServerRespons
   const str = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : "");
   try {
     if (path === "/api/chat") return send(res, 200, { message: await hub.send(str("text"), input.onScreen as OnScreen | undefined) }), true;
+    if (path === "/api/chat/topic") return send(res, 200, { message: hub.newTopic() ?? null }), true;
     if (path === "/api/chat/stop") return hub.stopChat(), send(res, 200, { ok: true }), true;
     if (path === "/api/runs") {
       const make = input.start === true ? hub.startNow.bind(hub) : hub.propose.bind(hub);
