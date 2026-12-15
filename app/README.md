@@ -1,6 +1,6 @@
 # Ledgerbound app
 
-Part 1 of [`docs/app.md`](../docs/app.md): a reader and a Codex over one novel repo. It is read-only: it changes no file.
+Parts 1 and 2 of [`docs/app.md`](../docs/app.md): a reader, a Codex and an Inbox over one novel repo. It changes a file only when you answer in the Inbox.
 
 ## Run it
 
@@ -34,3 +34,9 @@ On the phone, open `http://<the computer's Tailscale name>:4317`. Only your own 
 - **Chapters**: each chapter of each book, with its stage from `lb run`.
 - **Read**: the chapter as a book page, its status windows as boxes, its open findings, and its rolling memory. A chapter not written yet shows its plan.
 - **Codex**: characters, lore, threads and the record. The slider sets the point: at 1.03, each entry is as it stands at the start of 1.03, and nothing from a later chapter shows. At the end it shows the story so far.
+- **Inbox**: what waits for you.
+  - A checkpoint to approve: **Approve** runs `lb approve`, as saying "approve" in Claude Code does.
+  - A blocked chapter, with its open errors. Fix it in Claude Code for now.
+  - A tic-pass batch: each change before and after, with **Keep** and **Restore**, or another strictness. **Save my answer** puts your answer in the pass's state file; then say "continue the tic pass <name>" in Claude Code, and the skill applies it.
+
+While the app writes an answer it holds `runs/app.lock` (git ignores it), and it waits when another run holds it.

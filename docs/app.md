@@ -89,7 +89,9 @@ Every place where a run stops for the author, in one list:
 - a tic-pass batch to review,
 - a record error.
 
-**Tic-pass review.** The app reads the batch from `lb changes --json` and shows each numbered pair as before and after, with **Keep** and **Restore**. **Apply** runs `lb changes --apply --restore <numbers>`. A `warnings` item (a restore next to a change that stays) shows its context, with the three choices of the skill. A change of strictness is a button.
+**Tic-pass review.** The app reads the batch with the same function as `lb changes`, so the numbers are the same, and shows each numbered pair as before and after, with **Keep** and **Restore**, and a button to ask for another strictness. **Save my answer** writes the answer into the pass's state file (`answers`). The app does not apply it: the tic-pass skill applies it when it continues the pass, and does the steps after the apply (the warnings, the lint, the calibration file, the commit). Until part 3, the author says "continue the tic pass" in Claude Code; from part 3, the app starts the skill.
+
+**Approve.** The button runs `lb approve <checkpoint>`, as the skill does after "approve". Each answer holds the lock (`runs/app.lock`) while it writes, and waits when another run holds it.
 
 ## Working with Claude Code at the same time
 
