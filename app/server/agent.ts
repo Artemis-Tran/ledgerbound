@@ -118,7 +118,7 @@ export const RECENT_TURNS = 8;
 const MAX_STEPS = 200;
 const STORE = join(APP_DIR, "chat.json");
 
-/** The tools that a run uses with no card: the files of the novel repo, the agents, and `lb` and git. */
+/** The tools that a run uses with no check at all: the files of the novel repo, the agents, and `lb` and git. */
 export const RUN_ALLOWED_TOOLS = [
   "Read",
   "Write",
@@ -570,7 +570,10 @@ export class Hub {
       systemPrompt: { type: "preset", preset: "claude_code", append: RUN_INSTRUCTIONS },
       ...(this.opts.plugin ? { plugins: [{ type: "local", path: this.opts.plugin }] } : {}),
       skills: "all",
-      permissionMode: "acceptEdits",
+      // As auto mode in Claude Code: a safety check approves each call, and only a call that it cannot judge comes to
+      // the author as a card. The allowed tools below skip the check.
+      permissionMode: "auto",
+      askWhenAutoModeCannotCheck: true,
       allowedTools: RUN_ALLOWED_TOOLS,
       canUseTool: this.canUseTool(
         source,
