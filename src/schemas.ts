@@ -61,6 +61,8 @@ export const ProjectConfig = z.strictObject({
       banned_remove: z.array(Text).default([]),
       body_tells_add: z.record(Slug, Text).default({}),
       max_em_dash_per_1000: z.number().positive().default(3),
+      /** `american`: `lb lint` reports British spelling and words (`words.american`). `any`: for a book in another English, such as an imported book. */
+      dialect: z.enum(["american", "any"]).default("american"),
     })
     .prefault({}),
 });
@@ -331,6 +333,8 @@ export const Character = z
       verbal_habits: TextList,
       never_says: TextList,
       /** How the character jokes or mocks, or that they do not. The writer shows it when the scene allows. */
+      humor: Text.optional(),
+      /** The old spelling of `humor`, in a repo from before version 0.40.0. */
       humour: Text.optional(),
       /** How the speech changes under pressure or when close to someone. A scene in that state uses it. */
       states: z.array(VoiceState).default([]),

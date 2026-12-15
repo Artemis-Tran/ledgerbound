@@ -15,7 +15,7 @@ appearance:
   eyes: Dark, and nearly always on the page.
   hair: Black, in one plait pinned up out of the ink.
   marks: Ink on the side of her right hand, to the wrist.
-  dress: A clerk's grey gown with the cuffs turned back twice, and a rag at her belt that was a shirt once.
+  dress: A clerk's gray gown with the cuffs turned back twice, and a rag at her belt that was a shirt once.
   carries: The reeve's ledger with its brass corners, and a capped pen.
   moves: Squares everything to the edge of the table. Does not look up when she takes a token.
   signature: [Ink to the wrist, The capped pen]
@@ -24,7 +24,7 @@ voice:
   sentence_length: Clipped. Answers a question with a procedure.
   verbal_habits: [Corrects other people's numbers]
   never_says: [What she feels, her father's name]
-  humour: "Bone dry. States a fact that makes the other person look foolish, and does not smile: 'Warden says a lot of things at the Drowned Goat.'"
+  humor: "Bone dry. States a fact that makes the other person look foolish, and does not smile: 'Warden says a lot of things at the Drowned Goat.'"
   states:
     - { state: afraid, speech: "More procedure, not less. She says the rate and the entry number aloud.", tell: Squares the ledger to the edge of the table. }
     - { state: lying, speech: "An exact number that nobody asked for, so that nobody asks the real question.", tell: Holds the pen still above the page. }

@@ -21,3 +21,4 @@ lint:
   banned_remove: []       # IDs from `lb rules` / the lint output, e.g. dance-metaphor
   body_tells_add: {}      # id: regex, for gestures this story tends to repeat
   max_em_dash_per_1000: 3
+  dialect: american       # or any, for a book in another English

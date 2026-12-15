@@ -14,7 +14,7 @@ The range (for example `1.01-1.05`) gives the files `books/NN/chapters/MM.md`. T
 
 2. Write the notes file. Markdown, with these sections in this order. Quote the page for each style note and each status window; paraphrase nothing that you quote.
    - `## Chapters`: for each chapter, one line with the point, the POV character, the day or time when the page gives it, and 1–2 sentences of what happens.
-   - `## Style`: POV and tense; narration distance; sentence length; how dialogue is tagged; how the prose handles humour, violence and emotion; recurring habits (em dashes, one-line paragraphs, italics for thoughts). Give each note one short quote with its point.
+   - `## Style`: POV and tense; narration distance; sentence length; how dialogue is tagged; how the prose handles humor, violence and emotion; recurring habits (em dashes, one-line paragraphs, italics for thoughts). Give each note one short quote with its point.
    - `## Characters`: each named character on the page: the name as the page writes it, other names and titles, what they do in the story, whether they speak, how they look (with the point), how they speak (words, sentence length, habits, one short quote).
    - `## Setting`: each place, faction, custom, law, creature and piece of history that the page names, with what the page says about it and the point.
    - `## System`: how progression works on the page: the stats, levels, ranks, skills and items, their names and their limits, and how they change. Copy the last status window of each character in the range exactly, in a fenced block, with its point. When the range has no status window, give the power of each character as the page shows it.

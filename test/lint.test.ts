@@ -1,8 +1,10 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { lintFile } from "../src/lint/index.ts";
 import { lintProse, type LintOptions } from "../src/lint/lint.ts";
+import type { ProjectConfig } from "../src/schemas.ts";
 import { parseProse } from "../src/lint/text.ts";
 import { edit, FIXTURE, fixtureCopy, IMPORTED_FIXTURE, importedCopy } from "./helpers.ts";
 
@@ -10,6 +12,57 @@ const lint = (text: string, opts: LintOptions = {}) => lintProse(text, 1, "ch.md
 const rules = (text: string, opts?: LintOptions) => lint(text, opts).map((f) => f.rule);
 /** A neutral paragraph, so that one rule can be tested alone. */
 const FILLER = "The crew boss counted the ropes on the wall twice and wrote the number on the slate by the door.";
+
+describe("words.american", () => {
+  const found = (text: string, config?: Partial<ProjectConfig["lint"]>) =>
+    lintProse(text, 1, "x.md", { config: config as ProjectConfig["lint"] }).findings.filter((f) => f.rule === "words.american");
+
+  test.each([
+    ["He took the lift to the roof.", "error"],
+    ["They stood in a queue at the well.", "error"],
+    ["The sky went grey.", "error"],
+    ["Her colour was bad, and his armour had split.", "error"],
+    ["He levelled twice.", "error"],
+    ["She realised it at the centre of the town.", "error"],
+    ["He moved towards the door.", "warn"],
+    ["He went back to his flat.", "warn"],
+  ])("reports: %s", (text, severity) => {
+    const f = found(text);
+    expect(f.length).toBeGreaterThan(0);
+    expect(f[0].severity).toBe(severity);
+    expect(f[0].message).toContain("use ");
+  });
+
+  test.each([
+    "He had to lift the crate.",
+    "She gave him a lift home.",
+    "He noticed the lift of her chin.",
+    "The gray armor leveled him at the center.",
+    "They waited in line for the elevator toward the roof.",
+    "He laid the flat of his hand on it, and his flat voice stopped them.",
+    "The smelt ran from the furnace.",
+    "She will realize it.",
+  ])("leaves American English alone: %s", (text) => {
+    expect(found(text)).toEqual([]);
+  });
+
+  test("a project in another English turns it off, or removes one pattern", () => {
+    expect(found("The grey queue.", { dialect: "any" })).toEqual([]);
+    expect(found("The grey queue.", { banned_remove: ["grey"] }).map((f) => f.text.toLowerCase())).toEqual(["queue"]);
+  });
+
+  test("lb census --lint takes its places, and the brief tells the writer", () => {
+    const dir = fixtureCopy();
+    edit(dir, "books/01/chapters/01.md", "Ivo wanted the token", "Ivo stood in the queue. Ivo wanted the token");
+    const lb = (...args: string[]) => spawnSync("node", [join(import.meta.dirname, "..", "src", "cli.ts"), ...args], { cwd: dir, encoding: "utf8" });
+    expect(JSON.parse(lb("census", "--lint", "words.american", "--book", "1", "--json").stdout).total).toBe(1);
+    lb("brief", "1.02");
+    expect(readFileSync(join(dir, "runs/briefs/01-02.md"), "utf8")).toContain("American English");
+    edit(dir, "project.yaml", "dialect: american", "dialect: any");
+    lb("brief", "1.02");
+    expect(readFileSync(join(dir, "runs/briefs/01-02.md"), "utf8")).not.toContain("American English");
+  });
+});
 
 describe("the parser", () => {
   test("keeps a dialogue tag in the same sentence", () => {
@@ -65,8 +118,8 @@ describe("§4 banned phrases", () => {
   test("the project can remove a phrase and add one", () => {
     const text = "She danced across the yard to the well bucket in the morning light.";
     expect(rules(text)).toContain("words.banned");
-    expect(rules(text, { config: { banned_add: [], banned_remove: ["dance-metaphor"], body_tells_add: {}, max_em_dash_per_1000: 3 } })).not.toContain("words.banned");
-    expect(rules("The reeve said wherefore twice.", { config: { banned_add: ["wherefore"], banned_remove: [], body_tells_add: {}, max_em_dash_per_1000: 3 } })).toContain("words.banned");
+    expect(rules(text, { config: { banned_add: [], banned_remove: ["dance-metaphor"], body_tells_add: {}, max_em_dash_per_1000: 3, dialect: "american" as const } })).not.toContain("words.banned");
+    expect(rules("The reeve said wherefore twice.", { config: { banned_add: ["wherefore"], banned_remove: [], body_tells_add: {}, max_em_dash_per_1000: 3, dialect: "american" as const } })).toContain("words.banned");
   });
 });
 
@@ -85,7 +138,7 @@ describe("§4 names", () => {
   });
 
   test("the project cannot remove a name", () => {
-    const config = { banned_add: [], banned_remove: ["elara", "names.ai-default"], body_tells_add: {}, max_em_dash_per_1000: 3 };
+    const config = { banned_add: [], banned_remove: ["elara", "names.ai-default"], body_tells_add: {}, max_em_dash_per_1000: 3, dialect: "american" as const };
     expect(rules("Elara held the rope.", { config })).toContain("names.ai-default");
   });
 });
@@ -142,9 +195,9 @@ describe("§3 rhythm", () => {
   });
 
   test("a clause chain is a warning, and a list of items is not", () => {
-    const chain = "Then they were gone, and the sand was grey and pocked, and the sea came in over it.";
+    const chain = "Then they were gone, and the sand was gray and pocked, and the sea came in over it.";
     expect(lint(chain)).toContainEqual(expect.objectContaining({ rule: "rhythm.clause-chains", severity: "warn" }));
-    expect(rules("The sand was grey, pocked, and cold, and he left.")).not.toContain("rhythm.clause-chains");
+    expect(rules("The sand was gray, pocked, and cold, and he left.")).not.toContain("rhythm.clause-chains");
     expect(rules('"He ran, and she ran, and the dog ran," Ivo said.')).not.toContain("rhythm.clause-chains");
   });
 

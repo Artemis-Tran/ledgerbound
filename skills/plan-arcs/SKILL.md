@@ -27,7 +27,7 @@ One file per character in `characters/<id>.md`, where `<id>` is the entity ID in
    - `sentence_length`: and when it changes;
    - `verbal_habits`: one or two, used rarely;
    - `never_says`: words or subjects they avoid. These carry subtext;
-   - `humour`: how they joke or mock (dry, crude, cruel, gentle, puns), with a short example line, or that they do not joke and how they react to a joke. Give two main characters different kinds of humour;
+   - `humor`: how they joke or mock (dry, crude, cruel, gentle, puns), with a short example line, or that they do not joke and how they react to a joke. Give two main characters different kinds of humor;
    - `states`, for each main character: 2–4 emotional states that the plan puts them in (`angry`, `afraid`, `lying`, `close`, `grieving`). For each one, `speech`: what changes in their words and sentence length, and `tell`: one body tell. The state changes the card and keeps the character's own voice: an exact clerk who is afraid gets more exact, not loud. Give each state of a character a different change.
    Then do the **tag test** on the cards: write one line for each main character about the same subject (for example, a late payment), and remove the tags. Write the same line again for each main character in two of their states. Then write one short back-and-forth of 4 lines for each pair of main characters who talk often, and name its tone. If two lines could belong to either speaker, two states of one character sound the same, or a reader could not name the tone, the cards are too close. Sharpen them before you continue.
 

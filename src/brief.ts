@@ -128,7 +128,8 @@ export function buildBrief(project: Project, rec: RecordFiles, book: number, cha
   const windows = project.config.windows
     ? `Window template (use it for every status window; show only the values that changed):\n\n\`\`\`\n${project.bible?.data.window_template?.trimEnd() ?? "(none)"}\n\`\`\``
     : "No status windows (project.yaml: `windows: off`). Show each change of the record through the prose only: what the character does, feels in the body, or can now do.";
-  sections.push({ title: "Prose decisions", text: `${decisions.map((d) => `- **${d.topic}**: ${d.value}`).join("\n")}\n\n${windows}` });
+  const english = project.config.lint.dialect === "any" ? "The English of this book: as the voice samples write it, in spelling and words." : "American English, in spelling and words (gray, leveled, elevator, line for a queue).";
+  sections.push({ title: "Prose decisions", text: `${decisions.map((d) => `- **${d.topic}**: ${d.value}`).join("\n")}\n\n${english}\n\n${windows}` });
 
   // 1b. The draws: every exclusion, and the draws that this book delivers.
   const draws = project.bible?.data.draws;

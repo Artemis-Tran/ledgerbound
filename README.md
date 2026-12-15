@@ -226,6 +226,10 @@ Use autopilot after the first chapters show that the voice and the plan work. Fo
 | `lb dialogue` | The shape of the dialogue of each chapter: the turns, how long they are, quip chains and echo toppers. Give it files (`lb dialogue mybook/*.md`) to measure prose that a person wrote. |
 | `lb discard 1.09` | Deletes the prose of a draft chapter and the files made from it, so that it is written again from its plan. |
 
+### A novel repo made before version 0.40.0
+
+The prose is now American English, and `lb lint` reports British spelling and words (`words.american`), so an approved chapter can now have new lint errors. It stays approved. To see them, run `lb census --lint words.american`; to fix them, run `revise-chapter`, or `tic-pass` to see each change. A word in a committed ledger quote stays as it is, and the reviser reports it. Add the "American English" paragraph of section 4 of `guidelines/writing.md` to your copy. A book in another English sets `lint.dialect: any` in `project.yaml`. The voice card field is now `humor`; the old spelling `humour` still works.
+
 ### A novel repo made before version 0.39.0
 
 Nothing changes. `tic-pass` and `lb changes` are new.
@@ -240,7 +244,7 @@ Section 3 of `guidelines/writing.md` has a new lint rule, `rhythm.short-run` (4 
 
 ### A novel repo made before version 0.32.0
 
-A short turn with a reaction or a thought of 15 words or more in its paragraph now ends a quip chain, so `lb lint` can report fewer quip chains in old chapters. The reviser makes a turn longer only with a new thought, and the prose checker reports padding in a revision (`dialogue.padding`). A speaker shows a scene want in the moves of the talk and seldom says it. Since 0.32.1, two characters of a relationship file talk mostly plainly, and their running joke comes at most once in a scene; a card's `humour` example is one kind of joke, not the way that the character talks. Since 0.32.2, a scene has at most one run of quick one-line turns and at most one line that only tops the line before it, and a quip exchange can end when a speaker drops the joke and says a plain thing. To get the new text, copy `guidelines/writing.md` over your copy.
+A short turn with a reaction or a thought of 15 words or more in its paragraph now ends a quip chain, so `lb lint` can report fewer quip chains in old chapters. The reviser makes a turn longer only with a new thought, and the prose checker reports padding in a revision (`dialogue.padding`). A speaker shows a scene want in the moves of the talk and seldom says it. Since 0.32.1, two characters of a relationship file talk mostly plainly, and their running joke comes at most once in a scene; a card's `humor` example is one kind of joke, not the way that the character talks. Since 0.32.2, a scene has at most one run of quick one-line turns and at most one line that only tops the line before it, and a quip exchange can end when a speaker drops the joke and says a plain thing. To get the new text, copy `guidelines/writing.md` over your copy.
 
 ### A novel repo made before version 0.31.0
 

@@ -37,7 +37,7 @@ decisions:
     options_considered: []
   - id: tone
     topic: Tone
-    value: Tense and grounded, with dry humour from Sabine. No epic register.
+    value: Tense and grounded, with dry humor from Sabine. No epic register.
     status: open
 draws:
   - id: cost-of-power

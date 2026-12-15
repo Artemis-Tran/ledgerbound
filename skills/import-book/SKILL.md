@@ -32,6 +32,7 @@ Each step checks the files first and skips the work that exists, so the skill co
    Done when each required decision is set, and each `locked` decision is something the notes quote or the user said.
 
 6. **Lint profile.** Run `lb lint --json` on the chapters of book 1 and count the findings per rule. The author's style wins over the general rules: for each rule that book 1 breaks in most chapters, tell the user the rule and one example, and offer the override that `project.yaml` has for it (`banned_remove` for a word, `max_em_dash_per_1000` for dashes). Record each rule that stays in force and that book 1 breaks, in the `prose-style` decision, so the checkers and the user know that the new books follow it.
+   When book 1 is in another English than American, set `lint.dialect: any` in `project.yaml`: the author's English wins, and the writer gets it from the brief.
    Done when the user decided on each rule that book 1 breaks in most chapters.
 
 7. **Schema and facts.** Write `schema.yaml` from the `stat-system` decision, the way `start-project` step 8 does, with one change: the `start` values of each entity are the state at the **end of book 1**, from the last status window of each character in the notes (or the notes' `## State at the end`), and each character's `beliefs` are what they believe at the end of book 1. When the notes do not fix a value that the schema tracks, ask the user. Write `facts.yaml` from the notes' `## Secrets`: each secret that a character believes or does not know at the end of book 1, and each one that book 2 can turn on.

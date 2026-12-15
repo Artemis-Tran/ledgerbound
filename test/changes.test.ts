@@ -113,18 +113,18 @@ describe("lb changes", () => {
     // 4 is "The rope bent.": 5 is the next sentence, and 3 ends the paragraph before it.
     const r = json(["changes", "1.01", "--apply", "--restore", "4"], dir);
     expect(r.warnings).toEqual([
-      { n: 4, neighbour: 3, point: "1.01", line: 14, context: "Six stays. New words.\n\nThe rope bent. Eight changed." },
-      { n: 4, neighbour: 5, point: "1.01", line: 14, context: "The rope bent. Eight changed." },
+      { n: 4, neighbor: 3, point: "1.01", line: 14, context: "Six stays. New words.\n\nThe rope bent. Eight changed." },
+      { n: 4, neighbor: 5, point: "1.01", line: 14, context: "The rope bent. Eight changed." },
     ]);
 
     const next = revised(BEFORE.replace("Six stays.", "Six changed.").replace("The rope bent.", "It bent."));
     lb(["changes", "1.01", "--shelve"], next);
     const across = json(["changes", "1.01", "--apply", "--restore", "1"], next);
-    expect(across.warnings[0]).toMatchObject({ n: 1, neighbour: 2 });
+    expect(across.warnings[0]).toMatchObject({ n: 1, neighbor: 2 });
     expect(across.warnings[0].context).toBe("Six stays.\n\nIt bent. Eight stays.");
   });
 
-  test("no warning when the neighbour is restored too, or is far away", () => {
+  test("no warning when the neighbor is restored too, or is far away", () => {
     const dir = revised();
     lb(["changes", "1.01", "--shelve"], dir);
     const r = json(["changes", "1.01", "--apply", "--restore", "3,4,5"], dir);

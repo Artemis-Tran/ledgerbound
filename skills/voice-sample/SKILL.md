@@ -9,7 +9,7 @@ The **voice samples** are three scenes of about 500 words each, in the chosen st
 
 | File | Kind | What it must show |
 |---|---|---|
-| `voice/dialogue.md` | `dialogue` | The protagonist and one other main character talking: voice cards and their `humour`, subtext and plain text, and a tone that a reader can name by the third exchange. The POV character's felt reaction at the turns, the delivery of the lines that matter, natural speech, and at least one longer turn under feeling: it is the reference for how much feeling a chapter shows, not for how every pair talks. |
+| `voice/dialogue.md` | `dialogue` | The protagonist and one other main character talking: voice cards and their `humor`, subtext and plain text, and a tone that a reader can name by the third exchange. The POV character's felt reaction at the turns, the delivery of the lines that matter, natural speech, and at least one longer turn under feeling: it is the reference for how much feeling a chapter shows, not for how every pair talks. |
 | `voice/action.md` | `action` | A fight or physical danger: clear geography, a changing situation, a cost, and a status window with the change it caused. |
 | `voice/quiet.md` | `quiet` | A scene with little or no dialogue: the setting's own objects, emotion shown and never named, an ending in motion. |
 
@@ -21,7 +21,7 @@ The **voice samples** are three scenes of about 500 words each, in the chosen st
 
 3. **Imported book.** In an import project, the samples are the author's own prose from the imported book: choose three passages of about 500 words, one for each kind, by the rules of step 4 (from chapters of the book, not from plans). Write each file with the frontmatter of step 5, `source` set to the point of the passage (for example `1.07, scene 2`), and the passage copied exactly as the prose. Choose passages that show the voice cards, and with windows on, a status window in the book's own format. `lb lint` gives only warnings for a passage from an imported book, and a new chapter that copies a phrase from it is still a `repetition.*` finding. Continue with step 7.
 
-4. **Choose three scenes** from the chapter plans, one for each kind, from different chapters where possible. The dialogue scene has the protagonist and one other main character who talks, and a `tone` in its plan; select a scene where the tone is humour, sarcasm or a quarrel when the plans have one. The action scene has a stat change. Record each scene in `source` (for example `1.05, scene 1`).
+4. **Choose three scenes** from the chapter plans, one for each kind, from different chapters where possible. The dialogue scene has the protagonist and one other main character who talks, and a `tone` in its plan; select a scene where the tone is humor, sarcasm or a quarrel when the plans have one. The action scene has a stat change. Record each scene in `source` (for example `1.05, scene 1`).
 
 5. **Write** the three files. Frontmatter: `status: draft`, `kind`, `pov`, `characters` (the protagonist first), `source`. In every sample the prose:
    - starts inside the scene, with a character who does or wants something;
@@ -31,7 +31,7 @@ The **voice samples** are three scenes of about 500 words each, in the chosen st
    The status window goes in a fenced code block (```), with only the values that changed, as `old → new`. Put it in the action sample; the dialogue sample can have one too. Use the same format in each window: that format becomes the template.
    When `project.yaml` has `windows: off`, there is no status window and no template: the action sample shows its change through the prose (what the character can now do, and what it cost).
 
-   The three samples are one voice. Keep the narration's vocabulary, sentence length and POV distance the same across them; let the scene change the pace.
+   Write American English, unless `lint.dialect` in `project.yaml` is `any`. The three samples are one voice. Keep the narration's vocabulary, sentence length and POV distance the same across them; let the scene change the pace.
 
 6. **Check.** Run the `check-prose` skill on each sample; the three checks can run at the same time. `lb lint` also compares each sample with the other two, so a simile or phrase used in two samples is a finding. For each finding, fix **only the flagged span**; a full rewrite brings in new tics. After each fix, run `lb lint --lines <A-B> voice/<kind>.md` on the changed lines. Check again. Stop after 3 rounds; tell the user what is still open.
    Done when `check-prose` returns `pass` for all three samples, or 3 rounds are used.

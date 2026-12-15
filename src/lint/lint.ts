@@ -4,6 +4,7 @@
  */
 import type { ProjectConfig } from "../schemas.ts";
 import {
+  AMERICAN,
   BANNED,
   BANNED_ENDINGS,
   BANNED_OPENINGS,
@@ -191,6 +192,17 @@ export function lintProse(body: string, firstLine: number, file: string, opts: L
     for (const p of paragraphs) {
       for (const pattern of patterns) {
         for (const m of matches(p, pattern)) add({ rule, severity: pattern.severity, line: m.line, text: m.text, message: `${label} (${pattern.id})` });
+      }
+    }
+  }
+
+  // §4 American English: each finding names the word to use.
+  if (opts.config?.dialect !== "any") {
+    const removed = new Set((opts.config?.banned_remove ?? []).map((s) => s.toLowerCase()));
+    for (const p of paragraphs) {
+      for (const pattern of AMERICAN) {
+        if (removed.has(pattern.id)) continue;
+        for (const m of matches(p, pattern)) add({ rule: "words.american", severity: pattern.severity, line: m.line, text: m.text, message: `not American English: use ${pattern.use}` });
       }
     }
   }

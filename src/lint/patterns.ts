@@ -164,3 +164,27 @@ export const NAMES: Pattern[] = AI_NAMES.map((n) => ({
 export const aiNamesIn = (text: string): string[] => AI_NAMES.filter((_, i) => new RegExp(NAMES[i].re.source, "u").test(text)).map((n) => n.name);
 
 export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * guidelines §4: American English. A British spelling is a clear case. A word that also has an American sense is a
+ * pattern only in the form that is British ("the lift" and not "lift the crate"); the judge reads the others
+ * ("torch", "boot", "bonnet"). A project turns the rule off with `lint.dialect: any`, or one pattern with `banned_remove`.
+ */
+const stems = (...words: string[]) => `\\b(?:${words.join("|")})\\b`;
+export const AMERICAN: (Pattern & { use: string })[] = [
+  { ...P("our", stems("(?:col|hon|fav|neighb|arm|harb|behavi|lab|rum|vig|val|sav|flav|od|parl|hum|splend|clam|cand|ranc|tum|ard|endeav|demean|savi)our(?:s|ed|ing|ite|ites|able|ably|hood|less|ful|er|ers|y)?")), use: "-or (color, honor, armor)" },
+  { ...P("grey", stems("grey(?:s|ed|ing|er|est|ish)?")), use: "gray" },
+  { ...P("re", stems("(?:cent|met|theat|fib|sab|calib|somb|spect|lust|meag|sepulch)res?", "(?:cent|sab)red", "centring")), use: "-er (center, meter, theater)" },
+  { ...P("ise", stems("(?:real|recogn|organ|apolog|emphas|critic|memor|sympath|summar|character|general|special|minim|maxim|stabil|neutral|paral|anal)(?:is|ys)(?:e|es|ed|ing|ation|ations)")), use: "-ize, -yze (realize, analyze)" },
+  { ...P("ce", stems("defences?", "offences?", "pretences?", "licences?")), use: "-se (defense, offense)" },
+  { ...P("double-l", stems("(?:travel|cancel|level|fuel|signal|label|quarrel|marvel|shovel|tunnel|channel|spiral|swivel|grovel|duel|rival|model|counsel|equal|dial|total|snivel|revel|unravel)l(?:ed|ing|er|ers)", "counsellors?", "jewellery", "woollen")), use: "one l (leveled, traveled, jewelry)" },
+  { ...P("past-t", stems("learnt", "spelt", "dreamt")), use: "-ed (learned, dreamed)" },
+  { ...P("whilst", stems("whilst", "amongst")), use: "while, among" },
+  { ...P("spelling", stems("plough(?:s|ed|ing)?", "storeys?", "tyres?", "kerbs?", "sceptic(?:s|al|ally|ism)?", "moulds?", "mould(?:ed|ing|y)", "smoulder(?:s|ed|ing)?", "cheques?", "manoeuvres?", "draughts?", "pyjamas", "moustaches?", "gaols?", "ageing", "judgement", "acknowledgement")), use: "the American spelling (plow, skeptic, mold, check)" },
+  { ...P("wards", stems("towards", "afterwards", "backwards", "forwards"), "warn"), use: "no s (toward, afterward)" },
+  { ...P("lift", "\\b(?:the|that|this)\\s+lifts?\\b(?!\\s+(?:of|in)\\b)"), use: "elevator" },
+  { ...P("queue", stems("queu(?:e|es|ed|ing)")), use: "line, lined up, waited in line" },
+  { ...P("vocabulary", stems("lorr(?:y|ies)", "car parks?", "petrol", "nappies", "nappy", "fortnights?", "mum", "mums", "arse", "arses", "shan['’]t")), use: "the American word (truck, parking lot, gas, diaper, two weeks, mom)" },
+  { ...P("flat", "\\b(?:his|her|their|my|your|our)\\s+flat\\b(?!\\s+(?:of|hand|palm|voice|look|stare|tone|face)\\b)", "warn"), use: "apartment, when it is a home" },
+  { ...P("pavement", stems("pavements?", "rubbish", "jumpers?", "biscuits?"), "warn"), use: "the American word (sidewalk, trash, sweater, cookie)" },
+];

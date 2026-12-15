@@ -12,7 +12,7 @@ appearance:
   age: Nineteen, and looks older in the morning.
   build: Tall and narrow at the hips, with a crew boss's shoulders from hauling rope.
   face: Long and wind-reddened, with a jaw he keeps shut when he counts.
-  eyes: Grey, and they go still when a number settles behind them.
+  eyes: Gray, and they go still when a number settles behind them.
   hair: Brown, cut short with his mother's washing shears.
   marks: Split knuckles on both hands that never close before the next haul.
   dress: His father's canvas coat, too wide at the shoulders, and boots with rope-mended laces.
@@ -24,7 +24,7 @@ voice:
   sentence_length: Short and literal. Longer only when he counts something.
   verbal_habits: [Repeats a number back to check it]
   never_says: [Thank you to the warden, anything about his father]
-  humour: Almost none. Takes a joke literally, and answers it with a number.
+  humor: Almost none. Takes a joke literally, and answers it with a number.
   states:
     - { state: angry, speech: "Fewer words, and all of them numbers. He says the other person's number back slowly, as a charge.", tell: Presses a thumb into his split knuckles. }
     - { state: afraid, speech: Talks to the rope or the slate instead of the person. Short orders to himself., tell: Checks a knot that he checked already. }

@@ -162,11 +162,11 @@ describe("the cast", () => {
 
   test("a new detail about how a character looks must be in that part of the appearance, or of the change from its chapter", () => {
     const dir = fixtureCopy();
-    edit(dir, "books/01/memory/01.md", "appeared:", "character_added:\n  - { character: hale, fact: Hale has a grey beard., part: hair }\nappeared:");
+    edit(dir, "books/01/memory/01.md", "appeared:", "character_added:\n  - { character: hale, fact: Hale has a gray beard., part: hair }\nappeared:");
     expect(check(dir)).toContainEqual(expect.objectContaining({ code: "character-appearance-missing", path: "character_added.0.part" }));
-    edit(dir, "characters/hale.md", "  dress:", "  hair: A grey beard, cut square.\n  dress:");
+    edit(dir, "characters/hale.md", "  dress:", "  hair: A gray beard, cut square.\n  dress:");
     expect(errorCodes(check(dir))).toEqual([]);
-    edit(dir, "books/01/memory/01.md", "{ character: hale, fact: Hale has a grey beard., part: hair }", "{ character: hale, fact: Hale shaves his beard., part: hair, change: true }");
+    edit(dir, "books/01/memory/01.md", "{ character: hale, fact: Hale has a gray beard., part: hair }", "{ character: hale, fact: Hale shaves his beard., part: hair, change: true }");
     edit(dir, "characters/hale.md", "aliases: [the warden]", "aliases: [the warden]\nchanges:\n  - { from: 1.01, text: Hale shaves his beard. }");
     expect(check(dir)).toContainEqual(expect.objectContaining({ code: "character-appearance-missing", path: "character_added.0.part" }));
     edit(dir, "characters/hale.md", "text: Hale shaves his beard. }", "text: Hale shaves his beard., appearance: { hair: Clean-shaven. } }");
@@ -329,13 +329,19 @@ describe("book levels", () => {
 });
 
 describe("chapter plans", () => {
-  test("a scene tone and a voice card humour are optional, and not empty", () => {
+  test("a scene tone and a voice card humor are optional, and not empty", () => {
     const dir = fixtureCopy();
     edit(dir, "books/01/plan/01.md", 'tone: "dry sparring, then cold"', 'tone: ""');
-    edit(dir, "characters/ivo.md", "humour: Almost none. Takes a joke literally, and answers it with a number.", 'humour: ""');
+    edit(dir, "characters/ivo.md", "humor: Almost none. Takes a joke literally, and answers it with a number.", 'humor: ""');
     const issues = check(dir);
     expect(issues).toContainEqual(expect.objectContaining({ code: "format", file: "books/01/plan/01.md", path: "scenes.1.tone" }));
-    expect(issues).toContainEqual(expect.objectContaining({ code: "format", file: "characters/ivo.md", path: "voice.humour" }));
+    expect(issues).toContainEqual(expect.objectContaining({ code: "format", file: "characters/ivo.md", path: "voice.humor" }));
+  });
+
+  test("a voice card from before version 0.40.0 can keep the old spelling humour", () => {
+    const dir = fixtureCopy();
+    edit(dir, "characters/ivo.md", "  humor:", "  humour:");
+    expect(check(dir).filter((i) => i.file === "characters/ivo.md" && i.code === "format")).toEqual([]);
   });
 
   test("two consecutive chapters with the same ending type", () => {

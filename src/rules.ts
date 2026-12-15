@@ -40,6 +40,7 @@ export const RULES: Rule[] = [
   { id: "rhythm.em-dash", section: "3", check: ["lint"], summary: "At most 3 em dashes per 1,000 words." },
   { id: "rhythm.variety", section: "3", check: ["judge"], summary: "Sentence length varies with the content, not with a pattern; most narration sentences have 10 to 25 words, like the voice samples.", max: "warn" },
   { id: "words.banned", section: "4", check: ["lint"], summary: "No banned word or phrase." },
+  { id: "words.american", section: "4", check: ["lint", "judge"], summary: "American spelling and words: gray, color, leveled, elevator, line (not queue); a project sets `lint.dialect: any` for another English." },
   { id: "names.ai-default", section: "4", check: ["lint"], summary: "No character, place or thing has one of the 20 names that AI fiction overuses (Elara, Kael, Lyra, Thorne, Voss...)." },
   { id: "words.body-tells", section: "4", check: ["lint"], summary: "The same body tell at most twice per chapter." },
   { id: "dialogue.tone-clear", section: "5", check: ["judge"], summary: "By the third exchange a reader can name the tone (joke, sarcasm, argument, threat); subtext hides the reason, not the tone." },

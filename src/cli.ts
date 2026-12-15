@@ -464,7 +464,7 @@ switch (command) {
       } else if (values.apply) {
         const restore = values.restore ? values.restore.split(",").map((n) => Number(n.trim())) : [];
         const r = applyChanges(project, points, restore);
-        const warn = r.warnings.map((w) => `WARN ${w.point} line ${w.line}: restored ${w.n} is next to ${w.neighbour}, which stays. Read them together:\n  ${w.context}`);
+        const warn = r.warnings.map((w) => `WARN ${w.point} line ${w.line}: restored ${w.n} is next to ${w.neighbor}, which stays. Read them together:\n  ${w.context}`);
         const stale = r.chapters.flatMap((c) => c.stale_log.map((s) => `STALE ${c.point} phrase_log.${s.list}: ${s.entry}`));
         out([...r.chapters.map((c) => `${c.point}: ${c.changes - c.restored} change(s) kept, ${c.restored} restored.`), ...warn, ...stale].join("\n"), r);
       } else {

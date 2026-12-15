@@ -48,8 +48,8 @@ type. A book uses `cliffhanger` for no more than one chapter in three.
   (a triplet of clauses). Each "and" then only means "next". Subordinate one clause, or use a
   conjunction that names the relation ("when", "because", "until"). Split only when the parts are
   not linked, and never into a run of short sentences.
-  Bad: "Then they were gone, and the sand was grey and pocked, and the sea came in over it."
-  Better: "When they were gone, the sand lay grey and pocked, and the sea came in over it."
+  Bad: "Then they were gone, and the sand was gray and pocked, and the sea came in over it."
+  Better: "When they were gone, the sand lay gray and pocked, and the sea came in over it."
 - **[lint] Commas**: at most 4 commas in one sentence. Subordinate a clause, or move one clause to
   the next sentence.
 - **Contrast framing**: never, in narration or dialogue: no "It wasn't X. It was Y." / "That's not X.
@@ -76,6 +76,8 @@ couldn't help but, a mix of X and Y, it was as if, sent a jolt, the world narrow
 his being, smirk, padded (walking), orbs (eyes), steeled himself.
 
 The project can add or remove words in `project.yaml`.
+
+**[lint + review] American English**: the prose uses American spelling and American words, in the narration and in the speech. Spelling: gray, color, armor, center, leveled, realize, defense, toward. Words: elevator (not lift), line (not queue), apartment (not flat), flashlight (not torch), trunk and hood of a car (not boot and bonnet), trash, sidewalk, truck, gas, mom, two weeks (not fortnight), "at the hospital", "on the weekend", "gotten". A character from another country can use other words when their voice card says so; the spelling stays American. `lb lint` finds the clear cases, and the judge reads the words that also have an American sense. A project in another English sets `lint.dialect: any` in `project.yaml`.
 
 **[lint] Names**: every character, place and thing gets a name from the setting's own language,
 class and history: a digger's son in a slate town is Ivo or Pell. These 20 names are the ones that
@@ -131,7 +133,7 @@ argue and decide in it.
   tries another way. The want shows in these moves; the speaker seldom says it aloud. A line can
   also serve no want: small talk, a false start, a joke that fails.
   People talk like that too, so not every line must work.
-- **Personality is on the page.** The card's `humour` shows when the scene allows it: a dry
+- **Personality is on the page.** The card's `humor` shows when the scene allows it: a dry
   character is dry on the page, and the reader sees it.
 - **Sarcasm needs a truth that the reader knows** and that the line contradicts. Give the reader
   that truth before the line, or in the answer to it.
@@ -142,8 +144,8 @@ argue and decide in it.
   line and raises the stakes, and the exchange ends when one character wins, loses, leaves, or
   drops the joke and says a plain thing. A scene that the plan
   marks as funny has jokes that land. A scene with no reason for a joke has none. The example in
-  a card's `humour` is one kind of joke, not the way that the character talks.
-- **Most talk is plain.** Banter and sparring belong to the characters whose voice card `humour` or
+  a card's `humor` is one kind of joke, not the way that the character talks.
+- **Most talk is plain.** Banter and sparring belong to the characters whose voice card `humor` or
   relationship `talk` asks for them, and only between those characters. Everyone else, and the same
   characters with other people, talks in a natural way: they ask, answer, agree, worry, explain
   badly, and change the subject. The dialogue voice sample shows one pair; its speech pattern is

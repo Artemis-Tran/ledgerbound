@@ -102,7 +102,7 @@ How a lore entry changes in the story (a law ends, a place burns), with the poin
 _Avoid_: Update, revision, event
 
 **Voice card**:
-The rules for how one character speaks: vocabulary, sentence length, verbal habits, what they never say, how they joke (humour), and their voice states. A character change can change the voice card when the arc moves the character.
+The rules for how one character speaks: vocabulary, sentence length, verbal habits, what they never say, how they joke (humor), and their voice states. A character change can change the voice card when the arc moves the character.
 
 **Voice state**:
 How a character's speech changes in one emotional state (angry, afraid, lying, close to someone), with one body tell. Part of the voice card.

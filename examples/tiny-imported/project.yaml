@@ -8,3 +8,4 @@ lint:
   banned_remove: []
   body_tells_add: {}
   max_em_dash_per_1000: 3
+  dialect: american

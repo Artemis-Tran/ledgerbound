@@ -197,7 +197,7 @@ export interface JoinWarning {
   /** The restored change. */
   n: number;
   /** The change next to it that stays. */
-  neighbour: number;
+  neighbor: number;
   point: string;
   line: number;
   /** The paragraphs of both changes as they are now. */
@@ -273,7 +273,7 @@ export function applyChanges(project: Project, points: { book: number; chapter: 
         const to = Math.max(spans[i].end, spans[k].end);
         result.warnings.push({
           n: p.first + i,
-          neighbour: p.first + k,
+          neighbor: p.first + k,
           point: p.point,
           line: text.slice(0, spans[i].start).split("\n").length,
           context: text.slice(paragraphStart(text, from), paragraphEnd(text, to)).trim(),
