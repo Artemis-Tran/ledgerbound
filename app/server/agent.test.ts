@@ -162,7 +162,7 @@ describe("runs", () => {
     expect(env).toBe(r.id);
     expect(existsSync(join(dir, LOCK))).toBe(false);
     expect(calls[0].prompt).toContain("Use the ledgerbound:generate-chapter skill");
-    expect(calls[0].options).toMatchObject({ permissionMode: "acceptEdits", plugins: [{ type: "local", path: "/plugin" }] });
+    expect(calls[0].options).toMatchObject({ permissionMode: "auto", askWhenAutoModeCannotCheck: true, plugins: [{ type: "local", path: "/plugin" }] });
     const done = h.run(r.id)!;
     expect(done).toMatchObject({ sessionId: "sess-9", text: "Chapter 1.03 is done: 2,140 words, 2 verify rounds.", cost: 0.12 });
     expect(done.steps.map((s) => s.text)).toEqual(["Skill ledgerbound:generate-chapter", "lb run --json", "chapter-writer: Draft 1.03"]);

@@ -45,7 +45,7 @@ On the phone, open `http://<the computer's Tailscale name>:4317`. Only your own 
 - **Chat**: under the reading pane on a computer (**Show** and **Hide**), and its own tab on a phone. Ask about the story ("what does Sabine know by 1.07?"), or ask for work ("write the next chapter", "tic-pass 1.03-1.08, medium, long similes").
   - Claude sees the last few turns and what you have open: the chapter, and the Codex entry with its slider point. It looks the rest up in your files, so the chat never needs compacting, and you can scroll back through all of it.
   - Work that writes is a **run**: Claude puts a run card in the chat, and nothing changes until you press **Start**. The card shows the steps as they happen. **Stop the run** ends it, and a reply continues it in the same session.
-  - When a run asks you something, the question shows on its card and in the Inbox, with its options. When it wants a tool that is not allowed up front (anything beyond your novel's files, `lb`, git and the agents), it asks **Allow** or **Don't allow** the same way.
+  - When a run asks you something, the question shows on its card and in the Inbox, with its options. A run works in auto mode, as Claude Code does: only a step that auto mode's safety check can't judge asks you **Allow** or **Don't allow**, the same way.
   - The conversation and the runs are kept in `runs/app/` in the novel repo (git ignores it).
 
 While the app writes an answer or does a run, it holds `runs/app.lock` (git ignores it). The skills take the same lock in Claude Code (`lb lock`), so a run in the app and a skill in Claude Code never write at the same time: the second one stops and tells you what holds the lock.
