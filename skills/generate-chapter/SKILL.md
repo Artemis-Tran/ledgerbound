@@ -7,6 +7,8 @@ description: Write one chapter of a Ledgerbound novel end to end - brief, delta,
 
 A chapter goes through fixed stages, and `lb run` works out the stage of each one from the files. The steps for each stage are in `${CLAUDE_PLUGIN_ROOT}/reference/chapter-steps.md`.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by generate-chapter`.
+
 ## Steps
 
 1. Run `lb gate voice-sample`. If it is BLOCKED, stop and tell the user why.

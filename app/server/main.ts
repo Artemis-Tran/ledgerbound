@@ -7,7 +7,11 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { Hub } from "./agent.ts";
+import { claudeEngine, LEDGERBOUND_ROOT, pluginInstalled, runEnv } from "./claude.ts";
+import { lookups } from "./lookups.ts";
 import { makeServer } from "./server.ts";
+import { listSkills } from "./skills.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -22,8 +26,19 @@ if (!existsSync(join(novel, "project.yaml"))) {
 const web = join(dirname(fileURLToPath(import.meta.url)), "..", "web", "dist");
 const port = Number(values.port);
 
-makeServer({ novel, web }).listen(port, values.host, () => {
+const plugin = pluginInstalled() ? undefined : LEDGERBOUND_ROOT;
+const hub = new Hub({ novel, engine: claudeEngine, lookups: lookups(novel), skills: listSkills(), plugin, runEnv: runEnv() });
+const quit = () => {
+  hub.stopAll();
+  hub.saveNow();
+  process.exit(0);
+};
+process.on("SIGINT", quit);
+process.on("SIGTERM", quit);
+
+makeServer({ novel, web, hub }).listen(port, values.host, () => {
   console.log(`Ledgerbound app: http://${values.host === "0.0.0.0" ? "localhost" : values.host}:${port}`);
   console.log(`Novel: ${novel}`);
+  console.log(`Chat and runs sign in as your Claude Code (claude login), or with ANTHROPIC_API_KEY. Runs load ${plugin ? "this repo as the plugin" : "your installed Ledgerbound plugin"}.`);
   if (!existsSync(web)) console.log("The web UI is not built yet: run `npm install && npm run build` in app/.");
 });

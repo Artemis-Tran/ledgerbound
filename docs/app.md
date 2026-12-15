@@ -1,6 +1,6 @@
 # Ledgerbound app
 
-Status: draft, for review. The terms come from [`CONTEXT.md`](../CONTEXT.md). The decision to keep the app in this repo is [ADR 0010](adr/0010-the-app-lives-in-this-repo.md).
+Status: parts 1 to 3 built. The terms come from [`CONTEXT.md`](../CONTEXT.md). The decision to keep the app in this repo is [ADR 0010](adr/0010-the-app-lives-in-this-repo.md).
 
 ## Why
 
@@ -95,13 +95,12 @@ Every place where a run stops for the author, in one list:
 
 ## Working with Claude Code at the same time
 
-The app and Claude Code share the files, so two runs on the same novel can collide. So a run takes a lock file in the novel repo (`runs/app.lock`) while it writes, wherever it runs:
+The app and Claude Code share the files, so two runs on the same novel can collide. So a run takes a lock file in the novel repo (`runs/app.lock`) while it writes, wherever it runs. `lb lock` reads and writes it (`src/lock.ts`), and git ignores it:
 
-- The app takes the lock for each run that it starts.
-- Each skill that writes starts with a lock step: when the lock is held by another run, it stops and names the run; else it takes the lock, and it frees the lock when it ends or stops.
-- A lock whose run is gone (the process is not alive, or it is older than a set time) is stale, and the next run can take it after it tells the author.
-
-The app also warns when the repo has uncommitted changes that it did not make.
+- The app takes the lock for each run that it starts, and for each answer that it writes (an approval, a tic-pass answer).
+- Each skill that writes starts with a lock step (`reference/lock.md`): `lb lock take "<what>" --by <skill>`. When another run holds the lock, it stops and names the run; else it holds the lock, takes it again at each chapter or batch of a long run, and frees it with `lb lock free` when it ends or stops. A skill inside another skill leaves the lock to the outer one.
+- A skill that the app started has the run's ID in `LEDGERBOUND_RUN`, so its take finds the app's lock and goes on under it, and its free leaves the lock for the app.
+- A lock whose process is gone, or that nobody took again for 2 hours, is stale, and the next take gets it and says so, for the skill to tell the author.
 
 ## First version
 
@@ -109,15 +108,41 @@ In order, each one usable on its own:
 
 1. **Reader and Codex** (read-only). The server, the web UI, and the Chapter and Codex panes. No agent yet: this fixes the reading and the memory problems with no risk to the files.
 2. **Inbox and tic-pass review.** The Keep/Restore flow over `lb changes`, and the checkpoint approvals.
-3. **Chat and runs.** The Agent SDK, the short-lived chat, and starting skills from chat.
+3. **Chat and runs.** The Agent SDK, the short-lived chat, and starting skills from chat. Built: see "Chat and runs" below.
 4. **Phone.** The PWA layout and the Tailscale setup notes.
 5. **Desktop shell and edit.** Tauri, and the chapter editor with the quote check.
 
+## Chat and runs
+
+The SDK sits behind one interface (`Engine` in `app/server/agent.ts`); `app/server/claude.ts` is the only file that loads it, so the tests drive the same code with a scripted session.
+
+- **Chat.** Each message is a new SDK session (`persistSession: false`) with a short system prompt, the last 8 turns, what is on screen (the chapter, the open Codex entry and the slider point, a tic-pass review), and the message. Its tools are `who`, `lore`, `fold`, `status`, `run` and `chapter_text` (in-process MCP tools over `lb`), `Read`, `Grep` and `Glob`, `AskUserQuestion`, and `start_run`. It has no tool that writes. The answer streams in, and each chapter point in it links to the chapter.
+- **Runs.** `start_run` puts a run card in the chat; nothing writes until the author presses **Start**. A run is a new session with Claude Code's system prompt and the run instructions, this repo loaded as the plugin (or the author's installed Ledgerbound plugin), every skill on, edits in the novel repo accepted, and `lb`, git and the agents allowed. It holds the lock until it ends. The card shows the run's steps (skills, agents, commands, edits) and its last words; **Stop** ends it, and a reply continues its session. Buttons that ask for a run on purpose start it at once: **Continue the pass** on a tic-pass answer. **Fix it in a run** on a blocked chapter puts a card in the chat.
+- **Storage.** The conversation and the runs are in `runs/app/chat.json` in the novel repo, which git ignores. A run that was going when the app stopped shows as stopped, and a reply continues its session.
+- **Sign-in.** The SDK uses the author's own Claude Code login, or `ANTHROPIC_API_KEY`, and their own `~/.claude` settings.
+
 ## Questions in the middle of a skill
 
-Some skills ask the author a question in the middle of a step: `start-project` asks for what is missing, `tic-pass` asks for the strictness, a checkpoint asks for approval. The Agent SDK passes each question to the app, and the app shows it as a card in the chat, or in the Inbox when the author is not in the chat. The answer goes back to the same session.
+Some skills ask the author a question in the middle of a step: `start-project` asks for what is missing, `tic-pass` asks for the strictness, a checkpoint asks for approval. A question reaches the app in one of two ways:
 
-Part 3 checks each skill for this: every question must reach the app as a question, with its options, and none may depend on a terminal. A skill that fails the check gets a fix in the same part.
+- **A card.** A question with 2 to 4 options goes through the SDK's `AskUserQuestion` tool. The session waits, and the app shows the question as a card on the run card and in the Inbox, with its options and a box for the author's own words. The answer goes back to the same session.
+- **A reply.** An open question (a name, a file, the author's own words), or more questions than one card holds, ends the run's turn with the question as its last message. The run card shows it with a reply box, and the reply continues the same session (`resume`).
+
+A tool call that is not allowed up front (anything outside the files of the novel repo, `lb`, git and the agents, such as `pandoc` in `import-book`) waits on an **Allow / Don't allow** card in the same places.
+
+The check of each skill, for part 3:
+
+| Skill | Its questions | In the app |
+|---|---|---|
+| `start-project`, `plan-world`, `publish-book`, `import-book` | the gaps, "in one round", with 2-3 options each | a card for up to 4 gaps; more go as a reply |
+| `develop-idea` | the premise, then one question at a time | a reply for each |
+| `plan-series`, `plan-book`, `plan-arcs`, `voice-sample`, `replan`, `change-story` | approve or change, from the checkpoint loop | a card, or a reply with the changes; the Inbox's **Approve** also works |
+| `generate-chapter`, `generate-book`, `verify-chapter`, `revise-chapter`, `revise-book` | which findings to apply; chapter 1 to approve; a blocked chapter | a card for up to 4 findings, else a reply |
+| `review-book` | keep the review, or a new one | a card |
+| `tic-pass` | the strictness; then each batch | a card for the strictness; the batch goes to the Inbox's Keep/Restore review, and **Continue the pass** starts the next run |
+| `check-prose`, `check-continuity` | none | the chat does their work itself |
+
+No skill depends on a terminal: the one terminal tool that a skill names, SendUserFile in `tic-pass`, already has a fallback (give the path), and the run instructions tell the session to give paths. So no skill needed a change for its questions. The run instructions (`RUN_INSTRUCTIONS` in `app/server/agent.ts`) tell each session which of the two ways to use.
 
 ## Decisions
 

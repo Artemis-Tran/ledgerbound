@@ -7,6 +7,8 @@ description: Plan a LitRPG series or book from the end, top down - series ending
 
 Plan **from the end**. Decide what is true at the end of the series first, then work backwards: the last book, the book before it, and so on. Inside each book, the last act first. File formats: `${CLAUDE_PLUGIN_ROOT}/reference/formats.md`.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by plan-series`.
+
 ## Steps
 
 1. Run `lb gate world`. If it is BLOCKED, stop and tell the user why.

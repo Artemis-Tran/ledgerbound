@@ -1,7 +1,7 @@
 {
   "name": "ledgerbound-app",
   "version": "0.1.0",
-  "description": "The Ledgerbound app: a reader and a Codex over a novel repo (docs/app.md).",
+  "description": "The Ledgerbound app: a reader, a Codex, an Inbox and a chat with runs over a novel repo (docs/app.md).",
   "type": "module",
   "private": true,
   "scripts": {
@@ -14,10 +14,12 @@
     "node": ">=22.18"
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.347",
     "dompurify": "^3.5.1",
     "marked": "^18.4.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

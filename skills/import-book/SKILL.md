@@ -11,6 +11,8 @@ The main session coordinates and never reads the whole book: the `book-reader` a
 
 Each step checks the files first and skips the work that exists, so the skill continues an import that stopped.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by import-book`.
+
 ## Steps
 
 1. **Repo.** If there is no `project.yaml`, run `lb init . --title "<series title>" --format series`. If `lb` is not found, tell the user to run `npm link` once in the Ledgerbound repo.

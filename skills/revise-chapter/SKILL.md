@@ -11,6 +11,8 @@ The point (for example `1.07`) gives the paths, where NN is the book and MM the 
 
 Inputs: the point, and the focus: the rule IDs from `lb rules` to judge (for example `emotion.felt, dialogue.delivery, dialogue.plain-talk, dialogue.quip-chain, dialogue.natural, dialogue.speeches`, or after version 0.31.0 `dialogue.work, dialogue.wants, dialogue.chemistry`), the user's notes, or both.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by revise-chapter`.
+
 ## Steps
 
 1. **Start.** The chapter's frontmatter has `status: approved`; else use `verify-chapter`. Run `lb validate` and note each `ledger-quote-*` issue of the chapter that is there before you start. Run `lb brief <point>`: the brief then has the voice samples and the guidelines as they are now. Let R be the record's `round` + 1, or 1 when there is no record. Copy the chapter to `runs/verify/NN-MM.rR.md`.

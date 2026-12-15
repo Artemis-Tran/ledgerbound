@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { inboxApi, type Inbox, type InboxItem, type TicBatch } from "./api.ts";
+import { chatApi, inboxApi, type Inbox, type InboxItem, type TicBatch } from "./api.ts";
+import { PendingCard } from "./Chat.tsx";
 
 export type TicRef = { slug: string; batch: number };
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const continueLine = (slug: string) => `In Claude Code, say "continue the tic pass ${slug}" to apply it.`;
+export type OnRun = (make: () => Promise<unknown>) => Promise<void>;
+
+/** Continues a tic pass in a run: the skill applies the answer that the author saved, as in Claude Code. */
+const continuePass = (slug: string) => chatApi.startNow("tic-pass", `continue the tic pass ${slug}`, `Continue the tic pass ${slug}`);
 
 function answerText(a: { restore?: number[]; strictness?: string }) {
   if (a.strictness) return `try again at ${a.strictness}`;
@@ -12,13 +16,14 @@ function answerText(a: { restore?: number[]; strictness?: string }) {
   return `restore ${a.restore.join(", ")}`;
 }
 
-export function InboxList({ inbox, error, onOpenTic, onOpenChapter, onChanged, openTic }: {
+export function InboxList({ inbox, error, onOpenTic, onOpenChapter, onChanged, openTic, onRun }: {
   inbox?: Inbox;
   error?: string;
   openTic?: TicRef;
   onOpenTic: (t: TicRef) => void;
   onOpenChapter: (point: string) => void;
   onChanged: () => void;
+  onRun: OnRun;
 }) {
   if (error) return <div className="empty">{error}</div>;
   if (!inbox) return <div className="empty">Loading…</div>;
@@ -26,10 +31,19 @@ export function InboxList({ inbox, error, onOpenTic, onOpenChapter, onChanged, o
     <div className="inbox">
       {inbox.lock && (
         <p className="lock-note">
-          Busy: {inbox.lock.what} ({inbox.lock.by}). Answers wait until it ends.
+          {inbox.lock.run ? `A run is writing: ${inbox.lock.what}.` : `Busy: ${inbox.lock.what} (${inbox.lock.by}).`} Approvals and tic-pass answers wait until it ends.
         </p>
       )}
-      {inbox.items.length === 0 && (
+      {inbox.pending.length > 0 && (
+        <ul className="inbox-items pending-items">
+          {inbox.pending.map((p) => (
+            <li key={p.id}>
+              <PendingCard p={p} showSource />
+            </li>
+          ))}
+        </ul>
+      )}
+      {inbox.items.length === 0 && inbox.pending.length === 0 && (
         <div className="inbox-empty">
           <p className="entry-title">Nothing waiting for you</p>
           <p className="entry-sub">Approvals, blocked chapters and tic-pass reviews show up here.</p>
@@ -38,7 +52,7 @@ export function InboxList({ inbox, error, onOpenTic, onOpenChapter, onChanged, o
       <ul className="inbox-items">
         {inbox.items.map((item) => (
           <li key={key(item)}>
-            <Item item={item} openTic={openTic} onOpenTic={onOpenTic} onOpenChapter={onOpenChapter} onChanged={onChanged} />
+            <Item item={item} openTic={openTic} onOpenTic={onOpenTic} onOpenChapter={onOpenChapter} onChanged={onChanged} onRun={onRun} />
           </li>
         ))}
       </ul>
@@ -48,25 +62,47 @@ export function InboxList({ inbox, error, onOpenTic, onOpenChapter, onChanged, o
 
 const key = (i: InboxItem) => (i.kind === "approve" ? `a-${i.checkpoint}` : i.kind === "blocked" ? `b-${i.point}` : `t-${i.slug}-${i.batch}`);
 
-function Item({ item, openTic, onOpenTic, onOpenChapter, onChanged }: {
+function Item({ item, openTic, onOpenTic, onOpenChapter, onChanged, onRun }: {
   item: InboxItem;
   openTic?: TicRef;
   onOpenTic: (t: TicRef) => void;
   onOpenChapter: (point: string) => void;
   onChanged: () => void;
+  onRun: OnRun;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+  const run = async (make: () => Promise<unknown>) => {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      await onRun(make);
+    } catch (e) {
+      setMessage({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (item.kind === "tic-pass") {
     const on = openTic?.slug === item.slug && openTic.batch === item.batch;
     const range = item.points.length > 1 ? `${item.points[0]}–${item.points.at(-1)}` : item.points[0];
     return (
-      <button className={`inbox-item${on ? " on" : ""}`} onClick={() => onOpenTic({ slug: item.slug, batch: item.batch })}>
-        <span className="kind">Tic pass · {range}</span>
-        <span className="entry-title">{item.tic}</span>
-        <span className={`state ${item.answer ? "done" : "waiting"}`}>{item.answer ? `Answered: ${answerText(item.answer)}` : "Waiting for your review"}</span>
-      </button>
+      <div className="inbox-stack">
+        <button className={`inbox-item${on ? " on" : ""}`} onClick={() => onOpenTic({ slug: item.slug, batch: item.batch })}>
+          <span className="kind">Tic pass · {range}</span>
+          <span className="entry-title">{item.tic}</span>
+          <span className={`state ${item.answer ? "done" : "waiting"}`}>{item.answer ? `Answered: ${answerText(item.answer)}` : "Waiting for your review"}</span>
+        </button>
+        {item.answer && (
+          <span className="row under">
+            <button className="primary" disabled={busy} onClick={() => run(() => continuePass(item.slug))}>
+              Continue the pass
+            </button>
+            {message && <span className="error-note">{message.text}</span>}
+          </span>
+        )}
+      </div>
     );
   }
 
@@ -88,8 +124,15 @@ function Item({ item, openTic, onOpenTic, onOpenChapter, onChanged }: {
           <button className="link" onClick={() => onOpenChapter(item.point)}>
             Open the chapter
           </button>
-          <span className="entry-sub">Fix it in Claude Code for now.</span>
+          <button
+            className="link"
+            disabled={busy}
+            onClick={() => run(() => chatApi.propose("generate-chapter", `Chapter ${item.point} is blocked. Show me its open errors, and fix them with me.`, `Fix the blocked chapter ${item.point}`))}
+          >
+            Fix it in a run
+          </button>
         </span>
+        {message && <p className="error-note">{message.text}</p>}
       </div>
     );
   }
@@ -123,7 +166,9 @@ function Item({ item, openTic, onOpenTic, onOpenChapter, onChanged }: {
   );
 }
 
-export function TicReview({ tic, onSaved, onClose }: { tic: TicRef; onSaved: () => void; onClose: () => void }) {
+export function TicReview({ tic, onSaved, onClose, onRun }: { tic: TicRef; onSaved: () => void; onClose: () => void; onRun: OnRun }) {
+  const [continuing, setContinuing] = useState(false);
+  const [continueError, setContinueError] = useState<string>();
   const [batch, setBatch] = useState<TicBatch>();
   const [error, setError] = useState<string>();
   const [restore, setRestore] = useState<Set<number>>(new Set());
@@ -189,7 +234,27 @@ export function TicReview({ tic, onSaved, onClose }: { tic: TicRef; onSaved: () 
           <p>
             <strong>Answer saved {when(batch.answer.saved)}:</strong> {answerText(batch.answer)}.
           </p>
-          <p>{continueLine(batch.slug)}</p>
+          <p>The tic pass applies it in a run, as "continue the tic pass" does in Claude Code.</p>
+          <span className="row">
+            <button
+              className="primary"
+              disabled={continuing}
+              onClick={async () => {
+                setContinuing(true);
+                setContinueError(undefined);
+                try {
+                  await onRun(() => continuePass(batch.slug));
+                } catch (e) {
+                  setContinueError((e as Error).message);
+                } finally {
+                  setContinuing(false);
+                }
+              }}
+            >
+              Continue the pass
+            </button>
+            {continueError && <span className="error-note">{continueError}</span>}
+          </span>
         </div>
       )}
 

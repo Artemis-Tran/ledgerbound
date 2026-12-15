@@ -13,6 +13,8 @@ The **voice samples** are three scenes of about 500 words each, in the chosen st
 | `voice/action.md` | `action` | A fight or physical danger: clear geography, a changing situation, a cost, and a status window with the change it caused. |
 | `voice/quiet.md` | `quiet` | A scene with little or no dialogue: the setting's own objects, emotion shown and never named, an ending in motion. |
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by voice-sample`.
+
 ## Steps
 
 1. Run `lb gate chapter-plans`. If it is BLOCKED, stop and tell the user why.

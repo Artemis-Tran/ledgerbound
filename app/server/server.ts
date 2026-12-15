@@ -1,11 +1,13 @@
 /**
- * The app server: a read-only JSON API over one novel repo, and the built web UI.
+ * The app server: a JSON API over one novel repo, and the built web UI.
  * It loads the repo again for each request, so it always shows the files as they are now,
- * also after a change from Claude Code or the CLI.
+ * also after a change from Claude Code or the CLI. Chat and runs live in the hub (agent.ts), and their changes
+ * reach the UI as server-sent events (/api/events).
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import type { Hub, OnScreen, PendingAnswer } from "./agent.ts";
 import { approveCheckpoint, inbox, saveTicAnswer, ticBatch } from "./inbox.ts";
 import { LockedError, withLock } from "./lock.ts";
 import { chapterView, codex, load, overview } from "./views.ts";
@@ -15,6 +17,8 @@ export interface Options {
   novel: string;
   /** The built web UI (app/web/dist). With none, only the API is served. */
   web?: string;
+  /** Chat and runs. With none, the chat API answers 503. */
+  hub?: Hub;
 }
 
 const TYPES: Record<string, string> = {
@@ -39,7 +43,11 @@ function read(opts: Options, url: URL, res: ServerResponse): boolean {
   const loaded = load(opts.novel);
   if (path === "/api/overview") return send(res, 200, overview(loaded)), true;
   if (path === "/api/codex") return send(res, 200, codex(loaded, url.searchParams.get("at") ?? undefined)), true;
-  if (path === "/api/inbox") return send(res, 200, inbox(loaded)), true;
+  if (path === "/api/inbox") return send(res, 200, { ...inbox(loaded), pending: opts.hub?.pending() ?? [] }), true;
+  if (path === "/api/chat") {
+    if (!opts.hub) return send(res, 503, { error: NO_HUB }), true;
+    return send(res, 200, { ...opts.hub.snapshot(), skills: opts.hub.skills }), true;
+  }
   const m = /^\/api\/chapters\/(\d+)\.(\d+)$/.exec(path);
   if (m) {
     const view = chapterView(loaded, Number(m[1]), Number(m[2]));
@@ -49,6 +57,50 @@ function read(opts: Options, url: URL, res: ServerResponse): boolean {
   if (t) {
     const b = ticBatch(loaded, t[1], Number(t[2]));
     return send(res, b ? 200 : 404, b ?? { error: `no waiting batch ${t[2]} in the tic pass ${t[1]}` }), true;
+  }
+  return false;
+}
+
+const NO_HUB = "chat is off in this server";
+
+/** Server-sent events: each change of the chat, a run or a question card. */
+function events(hub: Hub, req: IncomingMessage, res: ServerResponse) {
+  res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", connection: "keep-alive" });
+  res.write(": hello\n\n");
+  const off = hub.subscribe((e) => res.write(`data: ${JSON.stringify(e)}\n\n`));
+  const ping = setInterval(() => res.write(": ping\n\n"), 25000);
+  req.on("close", () => (off(), clearInterval(ping)));
+}
+
+/** Chat, runs and answers to cards. Returns false when the path is not one. */
+async function chat(hub: Hub, url: URL, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+  const path = url.pathname;
+  const input = (await body(req)) as Record<string, unknown>;
+  const str = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : "");
+  try {
+    if (path === "/api/chat") return send(res, 200, { message: await hub.send(str("text"), input.onScreen as OnScreen | undefined) }), true;
+    if (path === "/api/chat/stop") return hub.stopChat(), send(res, 200, { ok: true }), true;
+    if (path === "/api/runs") {
+      const make = input.start === true ? hub.startNow.bind(hub) : hub.propose.bind(hub);
+      return send(res, 200, { run: make(str("skill"), str("request"), str("title")) }), true;
+    }
+    const r = /^\/api\/runs\/([\w-]+)\/(start|decline|stop|reply)$/.exec(path);
+    if (r) {
+      const [, id, act] = r;
+      if (act === "start") return send(res, 200, { run: hub.start(id) }), true;
+      if (act === "reply") return send(res, 200, { run: hub.start(id, str("text") || "Go on.") }), true;
+      if (act === "decline") hub.decline(id);
+      else hub.stop(id);
+      return send(res, 200, { run: hub.run(id) }), true;
+    }
+    const p = /^\/api\/pending\/([\w-]+)$/.exec(path);
+    if (p) {
+      const ok = hub.answer(p[1], input as PendingAnswer);
+      return send(res, ok ? 200 : 404, ok ? { ok } : { error: "this card is no longer waiting for an answer" }), true;
+    }
+  } catch (e) {
+    if (e instanceof LockedError) throw e;
+    return send(res, 400, { error: (e as Error).message }), true;
   }
   return false;
 }
@@ -68,6 +120,10 @@ async function body(req: IncomingMessage): Promise<unknown> {
  */
 async function write(opts: Options, url: URL, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   const path = url.pathname;
+  if (/^\/api\/(chat|runs|pending)(\/|$)/.test(path)) {
+    if (!opts.hub) return send(res, 503, { error: NO_HUB }), true;
+    return chat(opts.hub, url, req, res);
+  }
   const a = /^\/api\/checkpoints\/([\w-]+)\/approve$/.exec(path);
   if (a) {
     const r = await withLock(opts.novel, `approve ${a[1]}`, () => approveCheckpoint(opts.novel, a[1]));
@@ -92,6 +148,10 @@ async function write(opts: Options, url: URL, req: IncomingMessage, res: ServerR
 /** The API. Returns false when the path is not an API path. */
 async function api(opts: Options, url: URL, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   if (!url.pathname.startsWith("/api/")) return false;
+  if (url.pathname === "/api/events" && req.method === "GET") {
+    if (!opts.hub) return send(res, 503, { error: NO_HUB }), true;
+    return events(opts.hub, req, res), true;
+  }
   const handled = req.method === "POST" ? await write(opts, url, req, res) : req.method === "GET" ? read(opts, url, res) : false;
   if (!handled) send(res, req.method === "GET" || req.method === "POST" ? 404 : 405, { error: `no API path ${req.method} ${url.pathname}` });
   return true;

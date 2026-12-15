@@ -9,6 +9,8 @@ The run is a loop over `lb run`: it reads the files, gives the stage of each cha
 
 Keep this session small: give the agents paths, and read their JSON results, never the prose.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by generate-book`.
+
 ## Steps
 
 1. Run `lb gate voice-sample`. If it is BLOCKED, stop and tell the user why.

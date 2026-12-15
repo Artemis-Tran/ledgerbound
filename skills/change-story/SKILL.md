@@ -15,6 +15,8 @@ A **story change** changes what happens. It changes the plan top down from the h
 
 The progress file `runs/change/<id>.json` is the state of the run, so the skill continues a story change that stopped at the first step that is not done. Keep this session small: give the agents paths, read their JSON results, and read memory files in place of prose.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by change-story`.
+
 ## Steps
 
 1. **Start.** When a file in `runs/change/` exists, a story change stopped: tell the user its `change`, and continue at the first step that it does not mark done. Else run `lb validate` and fix each error, and commit any open change in the novel repo.

@@ -9,6 +9,8 @@ The **book review** judges the whole book, which no chapter check sees: the arcs
 
 The main session coordinates and never reads the prose: the `book-critic` agents read the book in ranges, and the `review-writer` agent makes the review from their notes. Each step skips the work that exists, so a review that stopped continues.
 
+**Lock.** This skill writes to the novel repo, so it holds the lock from its first write to its end: follow `${CLAUDE_PLUGIN_ROOT}/reference/lock.md` with `--by review-book`.
+
 ## Steps
 
 1. **Book.** Run `lb run --book N --json`, where N is the book the user names, else the current book.
