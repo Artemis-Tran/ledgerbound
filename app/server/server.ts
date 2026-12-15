@@ -61,12 +61,19 @@ function file(web: string, url: URL, res: ServerResponse) {
 export function makeServer(opts: Options): Server {
   return createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? "/", "http://localhost");
+    const started = Date.now();
+    // A slow API call blocks every other one, so it is worth seeing in the terminal.
+    res.on("finish", () => {
+      const ms = Date.now() - started;
+      if (url.pathname.startsWith("/api/") && ms > 1000) console.log(`slow: ${url.pathname}${url.search} took ${(ms / 1000).toFixed(1)}s`);
+    });
     if (req.method !== "GET") return send(res, 405, { error: "the app is read-only for now" });
     try {
       if (api(opts, url, res)) return;
       if (opts.web) return file(opts.web, url, res);
       send(res, 404, { error: "not found" });
     } catch (e) {
+      console.error(`${url.pathname}: ${(e as Error).stack ?? e}`);
       send(res, 500, { error: (e as Error).message });
     }
   });

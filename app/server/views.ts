@@ -146,6 +146,8 @@ export function codex(loaded: Loaded, pointText?: string) {
     };
   });
 
+  // Which lore each chapter names: once per chapter, not once per entry and chapter, which is slow on a long novel.
+  const named = before.map((c) => ({ point: point(c.data.book, c.data.chapter), ids: new Set(loreNamedIn(project, c.body)) }));
   const lore = [...project.lore].map(([id, e]) => {
     const entry = loreEntry(id, e);
     return {
@@ -155,7 +157,7 @@ export function codex(loaded: Loaded, pointText?: string) {
       aliases: e.data.aliases,
       body: e.body.trim(),
       changes: changesBefore(index, entry, b, ch).map((x) => ({ since: x.label, text: x.text })),
-      chapters: before.filter((c) => loreNamedIn(project, c.body).includes(id)).map((c) => point(c.data.book, c.data.chapter)),
+      chapters: named.filter((c) => c.ids.has(id)).map((c) => c.point),
     };
   });
 
