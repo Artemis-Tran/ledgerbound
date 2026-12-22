@@ -177,6 +177,7 @@ export interface ChatMessage {
   activity?: string[];
   runId?: string;
   state?: "streaming" | "done" | "error";
+  topic?: true;
 }
 
 export type RunState = "proposed" | "running" | "waiting" | "done" | "failed" | "stopped" | "declined";
@@ -226,6 +227,7 @@ export const chatApi = {
   snapshot: () => get<ChatSnapshot>("/api/chat"),
   send: (text: string, onScreen?: OnScreen) => post<{ message: ChatMessage }>("/api/chat", { text, onScreen }),
   stop: () => post<{ ok: boolean }>("/api/chat/stop", {}),
+  newTopic: () => post<{ message: ChatMessage | null }>("/api/chat/topic", {}),
   start: (id: string) => post<{ run: Run }>(`/api/runs/${id}/start`, {}),
   decline: (id: string) => post<{ run: Run }>(`/api/runs/${id}/decline`, {}),
   stopRun: (id: string) => post<{ run: Run }>(`/api/runs/${id}/stop`, {}),

@@ -44,6 +44,8 @@ export interface ChatMessage {
   /** A run card in the conversation. */
   runId?: string;
   state?: "streaming" | "done" | "error";
+  /** A new topic: the messages after it get none of the turns before it. */
+  topic?: true;
 }
 
 export type RunState = "proposed" | "running" | "waiting" | "done" | "failed" | "stopped" | "declined";
@@ -259,7 +261,9 @@ export function describeLookup(name: string, input: Record<string, unknown>): st
 
 /** The text that a chat message sends: the recent turns, what is on screen, and the message. */
 export function chatPrompt(history: ChatMessage[], runs: Map<string, Run>, text: string, onScreen?: OnScreen): string {
+  const start = history.findLastIndex((m) => m.topic) + 1;
   const turns = history
+    .slice(start)
     .filter((m) => m.text || m.runId)
     .slice(-RECENT_TURNS)
     .map((m) => {
@@ -297,7 +301,8 @@ export class Hub {
   private readonly waiting = new Map<string, Waiter>();
   private readonly aborts = new Map<string, AbortController>();
   private readonly listeners = new Set<(e: HubEvent) => void>();
-  private chatBusy = false;
+  /** The reply that the chat is answering now. */
+  private answering?: string;
 
   constructor(opts: HubOptions) {
     this.opts = opts;
@@ -309,7 +314,7 @@ export class Hub {
   // ---- state and events
 
   snapshot() {
-    return { messages: this.messages, runs: [...this.runs.values()], pending: this.pending(), chatBusy: this.chatBusy };
+    return { messages: this.messages, runs: [...this.runs.values()], pending: this.pending(), chatBusy: this.answering !== undefined };
   }
 
   pending(): Pending[] {
@@ -438,16 +443,13 @@ export class Hub {
   /** Sends the author's message. The reply streams in as message events. */
   async send(text: string, onScreen?: OnScreen): Promise<ChatMessage> {
     if (!text.trim()) throw new Error("the message is empty");
-    if (this.chatBusy) throw new Error("the chat is still answering the last message");
+    if (this.answering) throw new Error("the chat is still answering the last message");
     const prompt = chatPrompt(this.messages, this.runs, text.trim(), onScreen);
     this.putMessage({ id: randomUUID(), role: "author", text: text.trim(), at: now(), onScreen });
     const reply: ChatMessage = { id: randomUUID(), role: "claude", text: "", at: now(), activity: [], state: "streaming" };
     this.putMessage(reply);
-    this.chatBusy = true;
-    void this.answerChat(reply, prompt).finally(() => {
-      this.chatBusy = false;
-      this.save();
-    });
+    this.answering = reply.id;
+    void this.answerChat(reply, prompt);
     return reply;
   }
 
@@ -482,6 +484,16 @@ export class Hub {
     let streaming = false;
     let failed: string | undefined;
     let last = 0;
+    let ended = false;
+    // The chat is free before the answer shows as ended: the session can take a moment more to close, and the author
+    // can send or start a new topic at once.
+    const end = (text: string, state: "done" | "error") => {
+      if (ended) return;
+      ended = true;
+      this.aborts.delete(reply.id);
+      this.answering = undefined;
+      this.putMessage({ ...reply, text, state });
+    };
     const flush = (force = false) => {
       if (!force && Date.now() - last < 120) return;
       last = Date.now();
@@ -506,17 +518,25 @@ export class Hub {
           flush(true);
         } else if (m.type === "result") {
           const ok = m.subtype === "success" && !failed;
-          this.putMessage({ ...reply, text: failed ?? ((ok ? m.result : "") || turn || "Something went wrong before the answer ended."), state: ok ? "done" : "error" });
+          end(failed ?? ((ok ? m.result : "") || turn || "Something went wrong before the answer ended."), ok ? "done" : "error");
           return;
         }
       }
-      this.putMessage({ ...reply, text: turn || "The answer ended with no text.", state: turn ? "done" : "error" });
+      end(turn || "The answer ended with no text.", turn ? "done" : "error");
     } catch (e) {
       const stopped = abort.signal.aborted;
-      this.putMessage({ ...reply, text: turn || (stopped ? "Stopped." : `Couldn't answer: ${(e as Error).message}`), state: stopped && turn ? "done" : "error" });
-    } finally {
-      this.aborts.delete(reply.id);
+      end(turn || (stopped ? "Stopped." : `Couldn't answer: ${(e as Error).message}`), stopped && turn ? "done" : "error");
     }
+  }
+
+  /** Starts a new topic: the next message gets none of the turns before it. A second one in a row does nothing. */
+  newTopic(): ChatMessage | undefined {
+    if (this.answering) throw new Error("the chat is still answering the last message");
+    const last = this.messages.at(-1);
+    if (!last || last.topic) return undefined;
+    const m: ChatMessage = { id: randomUUID(), role: "claude", text: "", at: now(), topic: true, state: "done" };
+    this.putMessage(m);
+    return m;
   }
 
   /** Stops the answer that streams now. */
