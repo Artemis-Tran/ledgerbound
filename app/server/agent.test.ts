@@ -128,6 +128,42 @@ describe("chat", () => {
     expect(calls[1].prompt).not.toContain("<recent_turns>");
   });
 
+  it("takes a new topic and the next message as soon as the answer shows as done", async () => {
+    const dir = novel();
+    let close = () => {};
+    const closing = new Promise<void>((r) => (close = r));
+    let closed = false;
+    let finish = () => {};
+    const finishing = new Promise<void>((r) => (finish = r));
+    const { hub: h } = hub(dir, [
+      async function* () {
+        try {
+          yield result("Ivo is a rope-runner.");
+        } finally {
+          await closing;
+          closed = true;
+        }
+      },
+      async function* () {
+        await finishing;
+        yield result("The bell rings once.");
+      },
+    ]);
+    await h.send("Who is Ivo?");
+    await until(() => h.snapshot().messages.at(-1)?.state === "done");
+    expect(h.newTopic()).toMatchObject({ topic: true });
+    await h.send("What does the tithe bell do?");
+    // The first session closes while the second one answers: the chat stays busy with the second.
+    close();
+    await until(() => closed);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(h.snapshot().chatBusy).toBe(true);
+    expect(() => h.newTopic()).toThrow("still answering");
+    finish();
+    await until(() => !h.snapshot().chatBusy);
+    expect(h.snapshot().messages.at(-1)).toMatchObject({ state: "done", text: "The bell rings once." });
+  });
+
   it("refuses a tool that writes, and proposes a run instead", async () => {
     const dir = novel();
     let denied: unknown;
