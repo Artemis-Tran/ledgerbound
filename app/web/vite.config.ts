@@ -7,5 +7,6 @@ export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   plugins: [react()],
   build: { outDir: "dist", emptyOutDir: true },
-  server: { proxy: { "/api": "http://127.0.0.1:4317" } },
+  // The server takes a request only from its own page, so it must see the address that the browser sees.
+  server: { proxy: { "/api": { target: "http://127.0.0.1:4317", changeOrigin: false } } },
 });

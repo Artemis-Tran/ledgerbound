@@ -10,6 +10,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import type { Hub, OnScreen, PendingAnswer } from "./agent.ts";
 import { approveCheckpoint, inbox, saveTicAnswer, ticBatch } from "./inbox.ts";
 import { LockedError, withLock } from "./lock.ts";
+import { refusal } from "./origin.ts";
 import { chapterView, codex, load, overview } from "./views.ts";
 
 export interface Options {
@@ -148,6 +149,8 @@ async function write(opts: Options, url: URL, req: IncomingMessage, res: ServerR
 /** The API. Returns false when the path is not an API path. */
 async function api(opts: Options, url: URL, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   if (!url.pathname.startsWith("/api/")) return false;
+  const refused = refusal(req);
+  if (refused) return send(res, 403, { error: refused }), true;
   if (url.pathname === "/api/events" && req.method === "GET") {
     if (!opts.hub) return send(res, 503, { error: NO_HUB }), true;
     return events(opts.hub, req, res), true;
