@@ -16,7 +16,7 @@ import type { CanUseTool, McpServerConfig, Options, PermissionResult, SDKMessage
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { APP_DIR, excludeFromGit } from "../../src/lock.ts";
+import { APP_DIR, excludeFromGit, STALE_MS } from "../../src/lock.ts";
 import { freeAppLock, LockedError, takeAppLock } from "./lock.ts";
 import type { Lookups } from "./lookups.ts";
 import type { Skill } from "./skills.ts";
@@ -116,6 +116,8 @@ export interface HubOptions {
 /** How many turns of the conversation a chat message gets. */
 export const RECENT_TURNS = 8;
 const MAX_STEPS = 200;
+/** How often a run takes its lock again, well inside the time after which a lock is stale (STALE_MS). */
+const KEEP_LOCK_MS = STALE_MS / 8;
 const STORE = join(APP_DIR, "chat.json");
 
 /** The tools that a run uses with no check at all: the files of the novel repo, the agents, and `lb` and git. */
@@ -594,6 +596,13 @@ export class Hub {
     this.aborts.set(r.id, abort);
     const prompt = reply ?? `Use the ledgerbound:${r.skill} skill for this request from the author:\n\n${r.request}`;
     const cur = () => this.runs.get(r.id)!;
+    const keepLock = setInterval(() => {
+      try {
+        takeAppLock(this.novel, r.title, r.id);
+      } catch (e) {
+        console.error(`run ${r.id} could not keep its lock: ${(e as Error).message}`);
+      }
+    }, KEEP_LOCK_MS);
     let ended = false;
     let failed: string | undefined;
     try {
@@ -617,6 +626,7 @@ export class Hub {
         } else if (m.type === "result") {
           ended = true;
           // The work is over: free the lock before the card says so, so the next Start finds it free.
+          clearInterval(keepLock);
           freeAppLock(this.novel, r.id);
           const ok = m.subtype === "success" && !failed;
           this.putRun({
@@ -633,6 +643,7 @@ export class Hub {
     } catch (e) {
       this.putRun({ ...cur(), state: abort.signal.aborted ? "stopped" : "failed", error: abort.signal.aborted ? undefined : (e as Error).message, ended: now() });
     } finally {
+      clearInterval(keepLock);
       this.aborts.delete(r.id);
       for (const [id, w] of this.waiting) if ("run" in w.pending.source && w.pending.source.run === r.id) w.resolve({ allow: false }), this.waiting.delete(id);
       freeAppLock(this.novel, r.id);

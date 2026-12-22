@@ -25,7 +25,7 @@ Install [Tailscale](https://tailscale.com) on the computer and the phone, and si
 npm start -- ~/novels/my-story --host 0.0.0.0
 ```
 
-On the phone, open `http://<the computer's Tailscale name>:4317`. Only your own devices on Tailscale can reach it. Without Tailscale, `--host 0.0.0.0` also opens it to each device on your Wi-Fi.
+On the phone, open `http://<the computer's Tailscale name>:4317`. Only your own devices on Tailscale can reach it. Without Tailscale, `--host 0.0.0.0` also opens it to each device on your Wi-Fi. The app answers at `localhost`, an IP address, the computer's name, or a Tailscale (`.ts.net`) or `.local` name; it refuses any other domain, and requests from other websites.
 
 ## Work on the UI
 

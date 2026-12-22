@@ -3,9 +3,10 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync
 import type { AddressInfo } from "node:net";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { request } from "node:http";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatPrompt, Hub, RECENT_TURNS, type ChatMessage, type ChatToolHandlers, type Engine, type HubEvent, type Run } from "./agent.ts";
-import { currentLock, LOCK, LockedError } from "./lock.ts";
+import { currentLock, LOCK, LockedError, takeAppLock } from "./lock.ts";
 import { lookups, nowPoint } from "./lookups.ts";
 import { makeServer } from "./server.ts";
 import { listSkills } from "./skills.ts";
@@ -168,6 +169,30 @@ describe("runs", () => {
     expect(done.steps.map((s) => s.text)).toEqual(["Skill ledgerbound:generate-chapter", "lb run --json", "chapter-writer: Draft 1.03"]);
   });
 
+  it("keeps its lock when it runs longer than a lock stays fresh", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    closers.push(() => vi.useRealTimers());
+    const dir = novel();
+    let finish = () => {};
+    const work = new Promise<void>((r) => (finish = r));
+    const { hub: h } = hub(dir, [
+      async function* () {
+        yield init();
+        await work;
+        yield result("Book 1 is written.");
+      },
+    ]);
+    const r = h.propose("generate-book", "the rest of the book", "Write book 1");
+    h.start(r.id);
+    vi.advanceTimersByTime(5 * 60 * 60 * 1000);
+    expect(currentLock(dir)).toMatchObject({ run: r.id });
+    expect(() => takeAppLock(dir, "another run", "other")).toThrow(LockedError);
+    finish();
+    await until(() => h.run(r.id)?.state === "done");
+    vi.advanceTimersByTime(60 * 60 * 1000);
+    expect(existsSync(join(dir, LOCK))).toBe(false);
+  });
+
   it("waits on a question card, and goes on with the author's answer", async () => {
     const dir = novel();
     let allowed: unknown;
@@ -309,6 +334,33 @@ describe("server", () => {
     expect(locked.status).toBe(423);
     expect((await locked.json()).lock.by).toBe("revise-book");
     expect((await api("/api/runs", { skill: "nope", request: "x", title: "x" })).status).toBe(400);
+  });
+
+  it("takes requests only from its own page or a program, not from another website", async () => {
+    const { hub: h } = hub(novel(), []);
+    const server = makeServer({ novel: h.novel, hub: h });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    closers.push(() => server.close());
+    const port = (server.address() as AddressInfo).port;
+    // fetch sets its own Host, so this uses node:http.
+    const status = (host: string, origin?: string, method = "POST") =>
+      new Promise<number>((resolve, reject) => {
+        const req = request({ port, host: "127.0.0.1", method, path: method === "POST" ? "/api/runs" : "/api/chat", headers: { host, ...(origin ? { origin } : {}) } }, (res) => (res.resume(), resolve(res.statusCode!)));
+        req.on("error", reject);
+        req.end(method === "POST" ? JSON.stringify({ skill: "plan-book", request: "x", title: "x" }) : undefined);
+      });
+    const own = `127.0.0.1:${port}`;
+    expect(await status(own)).toBe(200);
+    for (const host of [own, `localhost:${port}`, `my-pc:${port}`, `my-pc.tail1234.ts.net:${port}`, `[::1]:${port}`]) expect(await status(host, `http://${host}`), host).toBe(200);
+    expect(await status("my-pc.tail1234.ts.net", "https://my-pc.tail1234.ts.net")).toBe(200);
+    const before = h.snapshot().runs.length;
+    expect(await status(own, "https://evil.example")).toBe(403);
+    expect(await status(own, "http://127.0.0.1:1")).toBe(403);
+    expect(await status(own, "null")).toBe(403);
+    // A domain of another website that points at this computer.
+    expect(await status(`evil.example:${port}`, `http://evil.example:${port}`)).toBe(403);
+    expect(await status(`evil.example:${port}`, undefined, "GET")).toBe(403);
+    expect(h.snapshot().runs).toHaveLength(before);
   });
 
   it("lists the cards that wait for the author in the Inbox", async () => {

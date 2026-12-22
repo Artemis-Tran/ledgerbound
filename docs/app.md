@@ -99,7 +99,7 @@ The app and Claude Code share the files, so two runs on the same novel can colli
 
 - The app takes the lock for each run that it starts, and for each answer that it writes (an approval, a tic-pass answer).
 - Each skill that writes starts with a lock step (`reference/lock.md`): `lb lock take "<what>" --by <skill>`. When another run holds the lock, it stops and names the run; else it holds the lock, takes it again at each chapter or batch of a long run, and frees it with `lb lock free` when it ends or stops. A skill inside another skill leaves the lock to the outer one.
-- A skill that the app started has the run's ID in `LEDGERBOUND_RUN`, so its take finds the app's lock and goes on under it, and its free leaves the lock for the app.
+- A skill that the app started has the run's ID in `LEDGERBOUND_RUN`, so its take finds the app's lock and goes on under it, and its free leaves the lock for the app. The app takes the lock again every 15 minutes while the run goes, so a run of many hours keeps it.
 - A lock whose process is gone, or that nobody took again for 2 hours, is stale, and the next take gets it and says so, for the skill to tell the author.
 
 ## First version
@@ -119,6 +119,7 @@ The SDK sits behind one interface (`Engine` in `app/server/agent.ts`); `app/serv
 - **Chat.** Each message is a new SDK session (`persistSession: false`) with a short system prompt, the last 8 turns, what is on screen (the chapter, the open Codex entry and the slider point, a tic-pass review), and the message. Its tools are `who`, `lore`, `fold`, `status`, `run` and `chapter_text` (in-process MCP tools over `lb`), `Read`, `Grep` and `Glob`, `AskUserQuestion`, and `start_run`. It has no tool that writes. The answer streams in, and each chapter point in it links to the chapter.
 - **Runs.** `start_run` puts a run card in the chat; nothing writes until the author presses **Start**. A run is a new session with Claude Code's system prompt and the run instructions, this repo loaded as the plugin (or the author's installed Ledgerbound plugin), every skill on, and auto mode, as in Claude Code: `lb`, git, the agents and the files of the novel repo are allowed up front, auto mode's safety check approves the other calls, and only a call that it cannot judge comes to the author as a card. It holds the lock until it ends. The card shows the run's steps (skills, agents, commands, edits) and its last words; **Stop** ends it, and a reply continues its session. Buttons that ask for a run on purpose start it at once: **Continue the pass** on a tic-pass answer. **Fix it in a run** on a blocked chapter puts a card in the chat.
 - **Storage.** The conversation and the runs are in `runs/app/chat.json` in the novel repo, which git ignores. A run that was going when the app stopped shows as stopped, and a reply continues its session.
+- **Requests.** The API takes a request only from the app's own page or from a program (`app/server/origin.ts`), so a page of another website in the author's browser can't start a run or read the novel. The address must be `localhost`, an IP address, a name with no dot, or a Tailscale (`.ts.net`) or `.local` name.
 - **Sign-in.** The SDK uses the author's own Claude Code login, or `ANTHROPIC_API_KEY`, and their own `~/.claude` settings.
 
 ## Questions in the middle of a skill
